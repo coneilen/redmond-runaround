@@ -11,7 +11,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func map_point(pos: Vector3) -> Vector2:
-	return Vector2((pos.x + 130.0) / 260.0 * size.x, (pos.z + 105.0) / 230.0 * size.y)
+	return Vector2((pos.x + 140.0) / 380.0 * size.x, (pos.z + 120.0) / 300.0 * size.y)
 
 func _draw() -> void:
 	draw_style_box(_background(), Rect2(Vector2.ZERO, size))
@@ -27,7 +27,8 @@ func _draw() -> void:
 		draw_rect(Rect2(a, b - a), Color("65717a"))
 	var landmarks := {
 		"M": Vector3(-48, 0, -24), "C": Vector3(40, 0, 26),
-		"S": Vector3(-35, 0, 84), "T": Vector3(40, 0, -88)
+		"S": Vector3(-35, 0, 84), "T": Vector3(40, 0, -88),
+		"N": Vector3(168, 0, 14), "O": Vector3(168, 0, 112)
 	}
 	var font := get_theme_default_font()
 	for letter in landmarks:

@@ -23,7 +23,7 @@ static func character(person_name: String, active_mission: int, completed: Array
 		"Omotola": "Good morning, Colin. The science project is missing. The raccoons look pleased with themselves.",
 		"Adhiraj": "Welcome to Infinite Loop. Please hold while I innovate this greeting.",
 		"Adrien": "Lovely day for Marymoor. What would you like to know?",
-		"Andrew": "Hey Colin. Your car is still in one piece. Impressive.",
+		"Andrew": "Colin! Cloud Nine Mall has a pop-up problem. The mechanical kind, not the advertising kind. Actually, both kinds.",
 		"Axel": "Welcome, Colin. Donut? Burrito? Questionable life choice?",
 		"Camilo": "Colin! Infinite Loop's shortcuts are calling your name.",
 		"Elsy": "Hi Colin. Have you seen my project materials—or a raccoon with glitter?",
@@ -33,12 +33,12 @@ static func character(person_name: String, active_mission: int, completed: Array
 	}
 	var options: Array = [
 		{"text": "What's new in Redmond?", "action": "chat", "response": CHAT.get(person_name, "Beautiful day in Redmond!")},
-		{"text": "Where can I find missions?", "action": "chat", "response": "Eirini at Byte Size Mart has a breakfast delivery. Omotola at Redmond Ridge School needs help with a science project. Zeke at The Cache Bar has a router emergency. Look for their names on the minimap: M, S and C."}
+		{"text": "Where can I find missions?", "action": "chat", "response": "Eirini at Byte Size Mart, Omotola at the school, Zeke at The Cache Bar, and Andrew at Cloud Nine Mall all have errands. Seven hidden raccoon cards also unlock the rival race at Overlake Overdrive."}
 	]
-	var givers := {"Eirini": 0, "Omotola": 1, "Zeke": 2}
+	var givers := {"Eirini": 0, "Omotola": 1, "Zeke": 2, "Andrew": 4}
 	if givers.has(person_name):
 		var mission_id: int = givers[person_name]
-		var titles := ["Byte-Sized Breakfast", "Detention Dash", "Cache Crash"]
+		var titles := ["Byte-Sized Breakfast", "Detention Dash", "Cache Crash", "Overlake Overdrive", "Malware Mallfunction"]
 		var option_text := "Got an errand for me?"
 		if completed[mission_id]:
 			option_text = "Can I replay %s?" % titles[mission_id]
@@ -65,7 +65,7 @@ static func tutorial(topic: String) -> Dictionary:
 		"driving":
 			text = "DRIVING: Press E / X near the red car. Use WASD / triggers to accelerate and reverse, and A/D / left stick to steer. Space / A is the handbrake. Press E to exit when slow, R / Y to recover, H / B for the horn, and F11 for fullscreen."
 		"missions":
-			text = "MISSIONS: Ask Eirini, Omotola or Zeke for an errand through conversation. Follow the top-right objective and gold minimap markers before time runs out. Collect coffee cups for score. Missions, cups and object discoveries save automatically on your Mac."
+			text = "MISSIONS: Ask Eirini, Omotola, Zeke or Andrew for an errand. Follow the top-right objective and gold minimap markers. Coffee cups buy vehicles at CARS phone booths. Seven hidden raccoon cards unlock Overlake's rival race and hidden Lake Launcher. Everything saves automatically."
 		_:
 			return {"text": text, "options": options}
 	return {"text": text, "options": [
@@ -135,8 +135,30 @@ static func world(interaction_id: String) -> Dictionary:
 		"sign":
 			return {"speaker": "WELCOME TO REDMOND", "text": "City of Very Good Drivers. Population: more than the minimap suggests.", "options": [
 				{"text": "Where am I?", "action": "chat", "response": "Shops and The Cache Bar sit near the central road. Infinite Loop is north. Redmond Ridge School is south. Marymoor Meadows is west and Lake Sammamish is east."},
-				{"text": "Where can I find missions?", "action": "chat", "response": "Ask Eirini at Byte Size Mart, Omotola at the school, or Zeke at The Cache Bar. Choose 'Got an errand for me?' in their conversations."},
+				{"text": "Where can I find missions?", "action": "chat", "response": "Ask Eirini at Byte Size Mart, Omotola at school, Zeke at The Cache Bar, or Andrew at Cloud Nine Mall. Seven cards unlock the Overlake stadium race."},
 				{"text": "How do I play?", "action": "tutorial", "value": "root"},
 				{"text": "Move on", "action": "close"}
 			]}
 	return {"speaker": "REDMOND", "text": "There is nothing to do here. Yet.", "options": [{"text": "Continue", "action": "close"}]}
+
+static func phone(owned: Array, selected: String, cups: int, card_count: int) -> Dictionary:
+	var options: Array = []
+	var cars := [
+		{"id": "comet", "name": "Red Comet", "cost": 0},
+		{"id": "cruiser", "name": "Campus Cruiser", "cost": 10},
+		{"id": "rally", "name": "Raccoon Rally", "cost": 25},
+		{"id": "launcher", "name": "Lake Launcher", "cost": 40}
+	]
+	for car in cars:
+		var action := "buy_car"
+		var suffix := " — %d cups" % car.cost
+		if owned.has(car.id):
+			action = "select_car"
+			suffix = " — DRIVING" if selected == car.id else " — SELECT"
+		elif car.id == "launcher" and card_count < 7:
+			action = "locked_car"
+			suffix = " — FIND 7 CARDS"
+		options.append({"text": car.name + suffix, "action": action, "value": car.id, "cost": car.cost})
+	options.append({"text": "Driving help", "action": "tutorial", "value": "driving"})
+	options.append({"text": "Hang up", "action": "close"})
+	return {"speaker": "CARS VEHICLE PHONE  •  %d CUPS" % cups, "text": "Buy and select vehicles instantly. Your choice is saved. The Campus Cruiser is nimble, Raccoon Rally is fast, and the Lake Launcher is a card-collector's dream.", "options": options}

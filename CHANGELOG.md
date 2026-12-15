@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 — 2026-12-14
+
+Intro, dialogue, interactivity, and expanded gameplay.
+
+- Original 18-second cloud-logo cinematic with five landmark camera shots, skip controls, and an original orchestral cartoon score
+- Multi-choice conversations for every character and interactive town object
+- In-game tutorials for movement, driving, missions, collectibles, garages, and progression
+- Nine town-object interactions with dialogue, animations, discovery bonuses, espresso boost, and car paint
+- Connected Overlake district with bridge, mall, stadium, houses, and rival-race roads
+- Five complete missions: collection/delivery, checkpoints, fetch/return, kiosk clearing, and a ten-gate rival race
+- Seven persistent raccoon cards unlock the bonus race and hidden Lake Launcher
+- Four CARS phone booths buy and select four persistent vehicles with different handling
+- Persistent car colors, garage ownership, cards, discoveries, missions, and cups
+- Family-friendly ruckus meter, parking-enforcement chases, escapes, and cup fines
+- Expanded 95-check automated smoke suite
+
 ## 0.1.0 — 2026-12-14
 
 First public playable vertical slice.

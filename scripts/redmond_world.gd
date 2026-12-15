@@ -7,7 +7,13 @@ const ROAD_RECTS := [
 	Rect2(-90, 43, 180, 14),
 	Rect2(-87, -62, 14, 119),
 	Rect2(-7, -62, 14, 119),
-	Rect2(73, -62, 14, 119)
+	Rect2(73, -62, 14, 119),
+	Rect2(80, 43, 56, 14),
+	Rect2(125, 43, 87, 14),
+	Rect2(125, 80, 87, 14),
+	Rect2(125, 130, 87, 14),
+	Rect2(125, 43, 14, 101),
+	Rect2(197, 43, 14, 101)
 ]
 
 var npcs: Dictionary = {}
@@ -31,13 +37,14 @@ func build() -> void:
 	_build_school()
 	_build_tech_campus()
 	_build_neighborhood()
+	_build_overlake()
 	_build_park_and_lake()
 	_build_street_props()
 	_build_cast()
 	_build_interactions()
 
 func _build_ground() -> void:
-	Toon.solid_box(self, Vector3(290, 1, 260), Vector3(0, -0.55, 5), Color("80bb72"))
+	Toon.solid_box(self, Vector3(500, 1, 400), Vector3(40, -0.55, 40), Color("80bb72"))
 	Toon.box(self, Vector3(290, 0.15, 65), Vector3(0, -0.1, -113), Color("699d63"))
 
 func _build_roads() -> void:
@@ -195,6 +202,39 @@ func _build_neighborhood() -> void:
 	_building(Vector3(-42, 0, 27), Vector3(24, 8, 17), Color("9a80b3"), Color("e4cfab"), "CAFFEINE CASCADE", "COFFEE  •  CLOUD  •  MORE COFFEE", PI)
 	_building(Vector3(-43, 0, -88), Vector3(25, 7, 18), Color("e0a564"), Color("5f8d7c"), "SAMMAMISH CYCLES", "TWO WHEELS. ZERO MEETINGS.", 0.0)
 
+func _build_overlake() -> void:
+	# A second connected district across the lake, with a bridge and full race loop.
+	Toon.box(self, Vector3(56, 0.35, 15), Vector3(108, -0.02, 50), Color("87989a"))
+	for x in range(86, 132, 8):
+		Toon.cylinder(self, 0.12, 1.4, Vector3(x, 0.7, 43.2), Color("e4e2ce"))
+		Toon.cylinder(self, 0.12, 1.4, Vector3(x, 0.7, 56.8), Color("e4e2ce"))
+	for z in [50.0, 87.0, 137.0]:
+		for x in range(136, 207, 10):
+			Toon.box(self, Vector3(5, 0.025, 0.18), Vector3(x, 0.15, z), Color("f6d968"))
+	for x in [132.0, 204.0]:
+		for z in range(55, 137, 10):
+			if abs(z - 87) < 8:
+				continue
+			Toon.box(self, Vector3(0.18, 0.025, 5), Vector3(x, 0.15, z), Color("f6d968"))
+	var mall := _open_store("CloudNineMall", Vector3(168, 0, 14), Vector2(46, 22), 0.0, Color("8d80bd"), Color("e4cfab"), "CLOUD NINE MALL", "SHOP  •  SYNC  •  REPEAT")
+	Toon.label(mall, "OVERLAKE: NOW WITH 20% MORE PARKING", Vector3(0, 6.5, 11.55), 27, Color("73d9ca"))
+	for x in [-12.0, 0.0, 12.0]:
+		Toon.solid_box(mall, Vector3(7, 2.5, 2), Vector3(x, 1.25, -5), Color("d79c71"))
+		Toon.label(mall, ["COMICS", "PRETZELS", "PHONES"][int((x + 12) / 12)], Vector3(x, 3.5, -6.1), 34, Color("fff0b5"))
+	_building(Vector3(168, 0, 112), Vector3(44, 10, 26), Color("d47767"), Color("f0d38c"), "OVERLAKE OVERDRIVE", "HOME OF THE ALMOST CHAMPIONS", PI)
+	for x in [145.0, 191.0]:
+		Toon.box(self, Vector3(5, 5, 0.25), Vector3(x, 7, 98.7), Color("edf3e8"))
+		Toon.label(self, "GO!\nRACCOONS", Vector3(x, 7, 98.5), 36, Color("725ba7")).rotation.y = PI
+	Toon.label(self, "BONUS RACE  •  7 CARDS", Vector3(136, 4, 43), 40, Color("fff0b5"))
+	Toon.box(self, Vector3(9, 1.0, 0.4), Vector3(136, 3.4, 43.3), Color("725ba7"))
+	for pos in [Vector3(150, 0, 170), Vector3(179, 0, 174), Vector3(222, 0, 104), Vector3(225, 0, 28)]:
+		_building(pos, Vector3(15, 6, 12), Color("89b8ad"), Color("efe0b9"), "", "", PI)
+		var roof := Toon.cylinder(self, 9, 3.5, pos + Vector3(0, 8, 0), Color("495c6c"), 0.0)
+		roof.rotation.y = PI * 0.25
+	for pos in [Vector3(117, 0, 113), Vector3(217, 0, 146), Vector3(116, 0, 18), Vector3(218, 0, -4), Vector3(153, 0, 157)]:
+		_tree(pos, 0.85)
+	_add_interaction("bonus_race", "Enter Overlake Overdrive", Vector3(136, 0.2, 43), Color("c6b3e5"))
+
 func _tree(pos: Vector3, scale_factor: float = 1.0) -> void:
 	Toon.cylinder(self, 0.35 * scale_factor, 3.5 * scale_factor, pos + Vector3(0, 1.75 * scale_factor, 0), Color("79573d"))
 	Toon.cylinder(self, 2.4 * scale_factor, 5.0 * scale_factor, pos + Vector3(0, 5.0 * scale_factor, 0), Color("397957"), 0.0)
@@ -245,7 +285,7 @@ func _build_cast() -> void:
 		"Omotola": [Vector3(-30, 0.2, 67), 0.0],
 		"Adhiraj": [Vector3(29, 0.2, -70), PI],
 		"Adrien": [Vector3(-92, 0.2, 20), PI * 0.5],
-		"Andrew": [Vector3(57, 0.2, 64), PI],
+		"Andrew": [Vector3(160, 0.2, 36), PI],
 		"Axel": [Vector3(-58, 0.2, -11), PI],
 		"Camilo": [Vector3(52, 0.2, -70), PI],
 		"Elsy": [Vector3(-47, 0.2, 67), 0.0],
@@ -297,6 +337,30 @@ func _build_interactions() -> void:
 	skipping_stone = Toon.sphere(self, 0.25, Vector3(96, 0.55, 30.4), Color("b9b7a7"), Vector3(1.3, 0.5, 1.0))
 	stone_origin = skipping_stone.position
 	_add_interaction("sign", "Read the town sign", Vector3(-75, 0.2, 35), Color("fff0b5"))
+	_add_phone("phone_mart", Vector3(-27, 0.2, -10))
+	_add_phone("phone_cache", Vector3(57, 0.2, 12))
+	_add_phone("phone_school", Vector3(-12, 0.2, 62))
+	_add_phone("phone_overlake", Vector3(142, 0.2, 40))
+	_add_interaction("hidden_car", "Inspect the hidden Lake Launcher", Vector3(-119, 0.2, 85), Color("c6b3e5"))
+	var hidden := Node3D.new()
+	hidden.position = Vector3(-119, 0.35, 86.5)
+	hidden.rotation.y = 0.4
+	add_child(hidden)
+	CarVisual.build(hidden, Color("8c68b5"))
+	for x in [-1.05, 1.05]:
+		for z in [-1.35, 1.35]:
+			var wheel := Node3D.new()
+			wheel.position = Vector3(x, 0.1, z)
+			hidden.add_child(wheel)
+			CarVisual.wheel_mesh(wheel)
+	Toon.label(hidden, "LAKE LAUNCHER", Vector3(0, 2.5, 0), 32, Color("fff0b5")).billboard = BaseMaterial3D.BILLBOARD_ENABLED
+
+func _add_phone(interaction_id: String, pos: Vector3) -> void:
+	_add_interaction(interaction_id, "Use the vehicle phone", pos, Color("73d9ca"))
+	Toon.solid_box(self, Vector3(1.6, 2.8, 1.2), pos + Vector3(0, 1.4, 0.6), Color("315a75"))
+	Toon.box(self, Vector3(1.2, 1.5, 0.08), pos + Vector3(0, 1.55, -0.04), Color("81d2dc"))
+	Toon.box(self, Vector3(0.42, 0.65, 0.12), pos + Vector3(0.25, 1.55, -0.1), Color("263746"))
+	Toon.label(self, "CARS", pos + Vector3(0, 2.45, -0.12), 32, Color("fff0b5"))
 
 func _build_raccoon() -> void:
 	raccoon = Node3D.new()

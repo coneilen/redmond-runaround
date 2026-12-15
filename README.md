@@ -2,7 +2,7 @@
 
 **Coffee. Chaos. Questionable shortcuts.**
 
-Redmond Runaround is an original, cartoon 3D open-town driving game built with **Godot 4.8** for **macOS Apple Silicon**. Explore a compact Redmond on foot or behind the wheel, meet a cast inspired by team profile references, complete three timed errands, and collect coffee cups.
+Redmond Runaround is an original, cartoon 3D open-town driving game built with **Godot 4.8** for **macOS Apple Silicon**. Explore two connected districts on foot or behind the wheel, meet a cast inspired by team profile references, complete five missions, unlock vehicles, and collect coffee cups and raccoon cards.
 
 This is an early playable vertical slice, not a recreation of any existing game's map or assets.
 
@@ -33,21 +33,47 @@ Early builds are ad-hoc signed rather than Apple Developer ID notarized. On macO
 
 Slow down before exiting the car. If you get stuck, use **Recover**. Progress is saved locally; the game has no telemetry or network features.
 
+## Opening and conversations
+
+The game opens with an original 18-second cloud-logo and landmark-tour cinematic, backed by an original brass, xylophone, and pizzicato score. Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button.
+
+![The original animated cloud-logo opening](docs/intro.png)
+
+Every character offers dialogue choices, local jokes, mission directions, and playable control tutorials. Errands start only after you choose them. Town objects also offer choices and real effects, including espresso speed boosts, car repainting, a school bell, a raccoon, and a skippable pier stone.
+
+![A multi-choice conversation with Eirini](docs/dialogue.png)
+
 ## The town
 
 - **Byte Size Mart** — an enterable 25-hour convenience store, donut rooftop sign, breakfast supplies, and unreliable self-checkout.
 - **The Cache Bar** — an enterable neighborhood tech pub with server racks, a patio, and Redmond's least reliable Wi-Fi.
 - **Redmond Ridge School** — home of the Resilient Raccoons, with a front office, playground, and mission gates.
 - **Infinite Loop** — a fictional technology campus and breakfast-delivery destination.
+- **Cloud Nine Mall** — an enterable Overlake mall and home of the Malware Mallfunction mission.
+- **Overlake Overdrive** — a stadium and road circuit for the unlockable ten-gate rival race.
 - Caffeine Cascade, Sammamish Cycles, Marymoor Meadows, Lake Sammamish, houses, parks, and driving shortcuts.
+- A bridge across Lake Sammamish connects Redmond to the expanded Overlake district.
 
 ## Errands
 
 1. **Byte-Sized Breakfast** — collect four breakfast boxes and deliver them to Infinite Loop.
 2. **Detention Dash** — drive through seven gates in order before the morning bell.
 3. **Cache Crash** — retrieve a backup router from the school and return it to The Cache Bar.
+4. **Malware Mallfunction** — bump six rogue advertising kiosks with your car at Cloud Nine Mall.
+5. **Overlake Overdrive** — unlock this bonus race with seven raccoon cards, then beat a rival through ten gates.
 
-Talk to **Eirini**, **Omotola**, and **Zeke** respectively to start these missions. Missions can be replayed after completion.
+Talk to **Eirini**, **Omotola**, **Zeke**, and **Andrew** for the four conversational errands. The stadium offers the bonus race. Every mission supports instant replay.
+
+## Progression and discovery
+
+- Twenty coffee cups and seven hidden raccoon cards are scattered across both districts.
+- Cards award cups and unlock the stadium rival race plus a hidden Marymoor vehicle.
+- Four CARS phone booths buy and select the **Red Comet**, **Campus Cruiser**, **Raccoon Rally**, and **Lake Launcher**.
+- Cars have different speed, acceleration, steering, and mass; purchases and paint choices persist.
+- Traffic collisions fill a **ruckus meter**. At full meter, parking enforcement gives chase. Evade it or stop and accept a five-cup fine.
+- Nine original town interactions include one-time discovery bonuses and repeatable effects.
+
+See [docs/GAMEPLAY.md](docs/GAMEPLAY.md) for the gameplay-review rationale and future directions.
 
 ## Cast
 
@@ -80,7 +106,7 @@ godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/smoke_test.gd
 ```
 
-The smoke test checks the cast, traffic, pickups, walking/driving transitions, every mission's objective chain, completion state, and rewards. GitHub Actions runs the same checks on pushes and pull requests.
+The smoke test performs 95 checks across the intro, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
 
 ## Export for macOS ARM64
 
@@ -96,9 +122,10 @@ The script exports `dist/RedmondRunaround.app`, ad-hoc signs it if `codesign` is
 
 ```sh
 python3 tools/generate_audio.py
+python3 tools/generate_intro_audio.py
 ```
 
-This uses only Python's standard library and recreates the seven WAV files deterministically.
+These use only Python's standard library and recreate the eight gameplay WAV files and 18-second intro score deterministically.
 
 ## Project layout
 
@@ -114,10 +141,11 @@ This uses only Python's standard library and recreates the seven WAV files deter
 
 ## Roadmap
 
-- More vehicles and selectable playable cast members
-- Additional mission chains and unlockable cosmetics
+- Selectable playable cast members and character-specific chapters
+- Additional mission chains, moving-target objectives, and unlockable cosmetics
 - Improved pedestrian and traffic navigation
-- More character animation and voiced/text dialogue
+- More character animation and voiced dialogue
+- A third district and additional interiors
 - Remappable inputs and additional accessibility options
 - Developer ID signed and notarized releases
 

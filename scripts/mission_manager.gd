@@ -4,11 +4,14 @@ extends Node
 signal changed
 signal announcement(title: String, detail: String)
 signal completed_mission(mission_id: int, reward: int)
+signal public_nuisance(amount: float)
 
 const MISSIONS := [
 	{"title": "BYTE-SIZED BREAKFAST", "giver": "Eirini", "duration": 115.0, "reward": 5, "intro": "The campus stand-up needs fuel! Collect four breakfast boxes, then deliver them to Infinite Loop before the meeting."},
 	{"title": "DETENTION DASH", "giver": "Omotola", "duration": 78.0, "reward": 7, "intro": "The raccoons scattered the science project across town! Hit the glowing gates in order before the morning bell."},
-	{"title": "CACHE CRASH", "giver": "Zeke", "duration": 72.0, "reward": 9, "intro": "The Cache Bar Wi-Fi has achieved sentience and left. Fetch the backup router from school and bring it here!"}
+	{"title": "CACHE CRASH", "giver": "Zeke", "duration": 72.0, "reward": 9, "intro": "The Cache Bar Wi-Fi has achieved sentience and left. Fetch the backup router from school and bring it here!"},
+	{"title": "OVERLAKE OVERDRIVE", "giver": "STADIUM", "duration": 100.0, "reward": 12, "intro": "Seven raccoon cards unlocked the bonus race! Beat Camilo's rally rival around Overlake. Follow the gold gates and don't let the rival finish first."},
+	{"title": "MALWARE MALLFUNCTION", "giver": "Andrew", "duration": 95.0, "reward": 10, "intro": "Rogue pop-up kiosks are flooding Cloud Nine Mall with ads! Bump all six with your car before the mall's bandwidth gives up."}
 ]
 
 var active_id := -1
@@ -16,12 +19,23 @@ var stage := 0
 var step := 0
 var collected_count := 0
 var time_left := 0.0
-var completed: Array = [false, false, false]
+var completed: Array = [false, false, false, false, false]
 var objectives: Array[MissionObjective] = []
-var checkpoint_route := [
+var rival: TrafficCar
+var checkpoint_route: Array[Vector3] = [
 	Vector3(-65, 0.2, 50), Vector3(-18, 0.2, 50), Vector3(0, 0.2, 28),
 	Vector3(0, 0.2, 0), Vector3(-45, 0.2, 0), Vector3(-80, 0.2, 30),
 	Vector3(-65, 0.2, 50)
+]
+var bonus_route: Array[Vector3] = [
+	Vector3(136, 0.2, 50), Vector3(181, 0.2, 50), Vector3(204, 0.2, 80),
+	Vector3(204, 0.2, 130), Vector3(174, 0.2, 144), Vector3(132, 0.2, 130),
+	Vector3(132, 0.2, 87), Vector3(180, 0.2, 87), Vector3(204, 0.2, 50),
+	Vector3(136, 0.2, 50)
+]
+var spam_positions: Array[Vector3] = [
+	Vector3(148, 0.2, 43), Vector3(164, 0.2, 43), Vector3(182, 0.2, 43),
+	Vector3(140, 0.2, 76), Vector3(196, 0.2, 97), Vector3(160, 0.2, 130)
 ]
 
 func _process(delta: float) -> void:
@@ -32,31 +46,10 @@ func _process(delta: float) -> void:
 		var title: String = MISSIONS[active_id].title
 		clear_objectives()
 		active_id = -1
-		announcement.emit("TIME'S UP!", title + " can be retried by talking to the mission giver.")
+		announcement.emit("TIME'S UP!", title + " can be retried from its conversation or start point.")
 		changed.emit()
 	else:
 		changed.emit()
-
-func interact(person_name: String) -> void:
-	if active_id >= 0:
-		announcement.emit("MISSION IN PROGRESS", current_objective())
-		return
-	for i in range(MISSIONS.size()):
-		if MISSIONS[i].giver == person_name:
-			start_mission(i)
-			return
-	var lines := {
-		"Adhiraj": "The Infinite Loop is a very efficient route. Eventually.",
-		"Adrien": "Marymoor Meadows: excellent views, suspiciously athletic raccoons.",
-		"Andrew": "I tested your car. The horn works. Extensively.",
-		"Axel": "Byte Size Mart sells burritos in three states: cold, hot, and regret.",
-		"Camilo": "Try the campus shortcut. Legal? Probably. Fun? Definitely.",
-		"Elsy": "School project rule one: never trust a raccoon with glitter.",
-		"Eric": "The Cache Bar's password is still 'password'. Don't tell the router.",
-		"Jaimin": "Coffee cups are collectibles. Hydration is a side effect.",
-		"Tola": "Redmond drivers indicate with remarkable confidence. Accuracy varies."
-	}
-	announcement.emit(person_name.to_upper(), lines.get(person_name, "Beautiful day in Redmond!"))
 
 func start_mission(mission_id: int) -> void:
 	clear_objectives()
@@ -74,6 +67,12 @@ func start_mission(mission_id: int) -> void:
 			_spawn("checkpoint", checkpoint_route[0], "GATE 1 / 7")
 		2:
 			_spawn("collect", Vector3(-35, 0.2, 66), "BACKUP ROUTER")
+		3:
+			_spawn("checkpoint", bonus_route[0], "RACE GATE 1 / 10")
+			_start_rival()
+		4:
+			for pos in spam_positions:
+				_spawn("spam", pos, "POP-UP KIOSK")
 	changed.emit()
 
 func _spawn(kind: String, pos: Vector3, caption: String) -> void:
@@ -86,6 +85,29 @@ func _spawn(kind: String, pos: Vector3, caption: String) -> void:
 	add_child(objective)
 	objective.entered.connect(_on_objective_entered)
 	objectives.append(objective)
+
+func _start_rival() -> void:
+	if not is_instance_valid(rival):
+		rival = TrafficCar.new()
+		rival.name = "OverlakeRival"
+		rival.loop_route = false
+		rival.cruise_speed = 10.5
+		add_child(rival)
+		rival.set_color(Color("8c68b5"))
+		rival.finished.connect(_on_rival_finished)
+	rival.route = bonus_route
+	rival.position = bonus_route[0] + Vector3(3, 0, 0)
+	rival.route_index = 1
+	rival.active = true
+	rival.show()
+
+func _on_rival_finished() -> void:
+	if active_id != 3:
+		return
+	clear_objectives()
+	active_id = -1
+	announcement.emit("RIVAL WINS THIS ONE", "The bonus race is ready for an instant rematch at Overlake Overdrive.")
+	changed.emit()
 
 func _on_objective_entered(objective: MissionObjective, _body: Node3D) -> void:
 	if active_id < 0 or objective.mission_id != active_id or not is_instance_valid(objective):
@@ -103,15 +125,16 @@ func _on_objective_entered(objective: MissionObjective, _body: Node3D) -> void:
 			elif stage == 1 and objective.kind == "deliver":
 				objective.consume()
 				finish_mission()
-		1:
+		1, 3:
 			if objective.kind == "checkpoint":
 				objective.consume()
 				objectives.erase(objective)
 				step += 1
-				if step >= checkpoint_route.size():
+				var route := bonus_route if active_id == 3 else checkpoint_route
+				if step >= route.size():
 					finish_mission()
 				else:
-					_spawn("checkpoint", checkpoint_route[step], "GATE %d / 7" % (step + 1))
+					_spawn("checkpoint", route[step], "GATE %d / %d" % [step + 1, route.size()])
 		2:
 			if stage == 0 and objective.kind == "collect":
 				objective.consume()
@@ -122,7 +145,19 @@ func _on_objective_entered(objective: MissionObjective, _body: Node3D) -> void:
 			elif stage == 1 and objective.kind == "deliver":
 				objective.consume()
 				finish_mission()
+		4:
+			if objective.kind == "spam":
+				objective.consume()
+				objectives.erase(objective)
+				collected_count += 1
+				public_nuisance.emit(8.0)
+				_play_pop()
+				if collected_count >= spam_positions.size():
+					finish_mission()
 	changed.emit()
+
+func _play_pop() -> void:
+	announcement.emit("POP-UP CLOSED", "%d of %d rogue kiosks cleared" % [collected_count, spam_positions.size()])
 
 func finish_mission() -> void:
 	var finished_id := active_id
@@ -139,10 +174,13 @@ func clear_objectives() -> void:
 		if is_instance_valid(objective):
 			objective.queue_free()
 	objectives.clear()
+	if is_instance_valid(rival):
+		rival.active = false
+		rival.hide()
 
 func current_objective() -> String:
 	if active_id < 0:
-		return "Explore Redmond • Talk to Eirini, Omotola or Zeke"
+		return "Explore Redmond & Overlake • Talk to the team"
 	match active_id:
 		0:
 			return "Collect breakfast boxes (%d / 4)" % collected_count if stage == 0 else "Deliver breakfast to Infinite Loop"
@@ -150,6 +188,10 @@ func current_objective() -> String:
 			return "Drive through gate %d of %d" % [step + 1, checkpoint_route.size()]
 		2:
 			return "Collect the router at Redmond Ridge School" if stage == 0 else "Return the router to The Cache Bar"
+		3:
+			return "Beat the rival • Gate %d of %d" % [step + 1, bonus_route.size()]
+		4:
+			return "Bump rogue kiosks (%d / %d)" % [collected_count, spam_positions.size()]
 	return ""
 
 func target_positions() -> Array[Vector3]:

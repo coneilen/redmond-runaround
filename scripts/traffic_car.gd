@@ -1,7 +1,10 @@
 class_name TrafficCar
 extends CharacterBody3D
 
+signal finished
+
 var route: Array[Vector3] = []
+var loop_route := true
 var route_index := 0
 var cruise_speed := 7.0
 var active := true
@@ -26,6 +29,11 @@ func _physics_process(delta: float) -> void:
 	var flat_target := Vector3(target.x, global_position.y, target.z)
 	var difference := flat_target - global_position
 	if difference.length() < 3.0:
+		if not loop_route and route_index >= route.size() - 1:
+			active = false
+			velocity = Vector3.ZERO
+			finished.emit()
+			return
 		route_index = (route_index + 1) % route.size()
 		return
 	var direction := difference.normalized()

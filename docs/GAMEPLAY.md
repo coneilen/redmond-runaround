@@ -1,0 +1,47 @@
+# Gameplay evolution
+
+## Reference review
+
+The second-pass design was informed by the [The Simpsons: Hit & Run gameplay overview](https://en.wikipedia.org/wiki/The_Simpsons:_Hit_%26_Run#Gameplay), particularly its driving-led sandbox, varied timed missions, useful collectible economy, vehicle selection, hidden vehicles, warning/chase meter, and card-unlocked bonus activities.
+
+The implementation uses original characters, setting, dialogue, music, mission content, artwork, and code. It does not reproduce the original game's maps, story, assets, or missions.
+
+## Mechanics translated into Redmond Runaround
+
+| Design idea | Original implementation |
+| --- | --- |
+| On-foot and driving sandbox | A connected Redmond and Overlake with enterable landmarks, conversations, traffic, collectibles, and interactive fixtures |
+| Varied timed missions | Collection/delivery, checkpoint driving, fetch/return, a ten-gate rival race, and vehicle-versus-pop-up-kiosk objectives |
+| Coins with a purpose | Coffee cups purchase vehicles and pay parking-enforcement fines |
+| Accessible vehicle selection | Four CARS phone booths buy and select persistent vehicles without searching for the physical car |
+| Hidden vehicles | Seven cards reveal the Marymoor Lake Launcher as well as its phone-garage unlock |
+| Trading-card bonus unlock | Seven hidden raccoon cards unlock Overlake Overdrive's rival race |
+| Warning and police response | A family-friendly ruckus meter rises after traffic impacts and rises slightly when clearing rogue kiosks; parking enforcement chases, fines, or loses the player |
+| Instant retries | Conversations and the stadium offer immediate mission replays |
+
+## Expanded geography
+
+The original town remains intact. A bridge across Lake Sammamish now leads to Overlake:
+
+- Cloud Nine Mall, with an enterable interior and Andrew's Malware Mallfunction mission
+- Overlake Overdrive stadium and its multi-road rival circuit
+- Four additional road segments forming a connected district loop
+- Houses, trees, parking areas, mission props, a CARS phone, and a hidden raccoon card
+
+The minimap covers both districts and marks Cloud Nine Mall and Overlake Overdrive.
+
+## Deliberate adaptations
+
+- No pedestrian harm, melee combat, weapons, or vehicle explosions.
+- Property damage is limited to explicitly fictional rogue advertising kiosks and traffic collision consequences.
+- Enforcement is a readable chase-and-fine system rather than a violent failure state.
+- Dialogue choices teach controls, point toward missions, provide local jokes, and allow replay instead of starting errands without confirmation.
+- Every discovery and purchase saves locally; there is no telemetry or online account.
+
+## Useful future expansion
+
+- More character-specific story chapters and selectable playable cast members
+- Outfit unlocks and additional mission archetypes such as following a moving target
+- More complex traffic navigation and optional race difficulties
+- Additional interiors and a third district
+- Developer ID signing and notarized public builds

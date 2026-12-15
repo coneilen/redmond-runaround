@@ -5,6 +5,7 @@ var player: ToonPlayer
 var car: ArcadeCar
 var chase_camera: ChaseCamera
 var missions: MissionManager
+var ruckus: RuckusManager
 var hud: GameHUD
 var dialogue: DialogueBox
 var intro: IntroDirector
@@ -18,6 +19,10 @@ var in_car := false
 var started := false
 var cups := 0
 var collected_pickups: Array = []
+var bonus_cards: Array[BonusCard] = []
+var collected_cards: Array = []
+var owned_cars: Array = ["comet"]
+var selected_car := "comet"
 var sound_player: AudioStreamPlayer
 var music_player: AudioStreamPlayer
 var muted := false
@@ -37,6 +42,7 @@ func _ready() -> void:
 	car.position = Vector3(-31, 0.9, 0)
 	car.rotation.y = -PI * 0.5
 	add_child(car)
+	car.reckless_bump.connect(_on_reckless_bump)
 
 	player = ToonPlayer.new()
 	player.name = "Colin"
@@ -55,6 +61,14 @@ func _ready() -> void:
 	add_child(missions)
 	missions.announcement.connect(_on_announcement)
 	missions.completed_mission.connect(_on_mission_complete)
+	missions.public_nuisance.connect(_on_reckless_bump)
+	ruckus = RuckusManager.new()
+	ruckus.name = "Ruckus"
+	ruckus.target_car = car
+	add_child(ruckus)
+	ruckus.busted.connect(_on_busted)
+	ruckus.chase_started.connect(func(): _on_announcement("PARKING ENFORCEMENT!", "Your ruckus meter filled! Outrun the enforcement car or stop and accept a 5-cup parking fine."))
+	ruckus.chase_ended.connect(_on_chase_ended)
 
 	hud = GameHUD.new()
 	add_child(hud)
@@ -70,9 +84,10 @@ func _ready() -> void:
 
 	_spawn_traffic()
 	_spawn_pickups()
+	_spawn_bonus_cards()
 	_setup_audio()
 	_load_progress()
-	for i in range(3):
+	for i in range(MissionManager.MISSIONS.size()):
 		missions.completed[i] = bool(_loaded_completed[i]) if i < _loaded_completed.size() else false
 	player.controls_enabled = false
 	car.controls_enabled = false
@@ -158,6 +173,23 @@ func _spawn_pickups() -> void:
 		add_child(pickup)
 		pickup.collected.connect(_on_pickup)
 		pickups.append(pickup)
+
+func _spawn_bonus_cards() -> void:
+	var positions := [
+		Vector3(-54, 0.2, -26), Vector3(40, 0.2, 30), Vector3(-60, 0.2, 104),
+		Vector3(62, 0.2, -106), Vector3(-119, 0.2, 91), Vector3(108, 0.2, 30),
+		Vector3(174, 0.2, 144)
+	]
+	for i in range(positions.size()):
+		if collected_cards.has(i):
+			continue
+		var card := BonusCard.new()
+		card.name = "RaccoonCard%d" % i
+		card.card_id = i
+		card.position = positions[i]
+		add_child(card)
+		card.collected.connect(_on_bonus_card)
+		bonus_cards.append(card)
 
 func _setup_audio() -> void:
 	sound_player = AudioStreamPlayer.new()
@@ -311,7 +343,7 @@ func _process(_delta: float) -> void:
 	if player.boost_time > 0.0:
 		prompt = "ESPRESSO BOOST %ds  •  %s" % [ceili(player.boost_time), prompt]
 	var complete_count := missions.completed.count(true)
-	hud.update_values(car.speed_kph() if in_car else 0, in_car, cups, missions.current_objective(), missions.time_left if missions.active_id >= 0 else 0.0, complete_count, prompt)
+	hud.update_values(car.speed_kph() if in_car else 0, in_car, cups, missions.current_objective(), missions.time_left if missions.active_id >= 0 else 0.0, complete_count, prompt, ruckus.value, ruckus.chasing, collected_cards.size())
 	hud.minimap.player_position = car.global_position if in_car else player.global_position
 	hud.minimap.player_yaw = car.global_rotation.y if in_car else player.avatar.rotation.y
 	hud.minimap.targets = missions.target_positions()
@@ -323,7 +355,24 @@ func open_character_dialogue(person_name: String) -> void:
 
 func open_world_dialogue(interaction_id: String) -> void:
 	dialogue_context = {"kind": "world", "id": interaction_id}
-	_open_dialogue(DialogueContent.world(interaction_id))
+	if interaction_id.begins_with("phone"):
+		_open_dialogue(DialogueContent.phone(owned_cars, selected_car, cups, collected_cards.size()))
+	elif interaction_id == "bonus_race":
+		var unlocked := collected_cards.size() >= 7
+		var text := "The rival is warmed up and the gates are ready. Beat all ten gates before the rival finishes!" if unlocked else "The bonus race is locked. Find all seven hidden raccoon cards across Redmond and Overlake. You have %d / 7." % collected_cards.size()
+		_open_dialogue({"speaker": "OVERLAKE OVERDRIVE", "text": text, "options": [
+			{"text": "Start the rival race" if unlocked else "Where are the cards?", "action": "start_bonus" if unlocked else "chat", "response": "Cards hide inside Byte Size Mart and The Cache Bar, at the school playground, behind Infinite Loop, deep in Marymoor, on the lake pier, and by the stadium."},
+			{"text": "Race driving tips", "action": "tutorial", "value": "driving"},
+			{"text": "Maybe later", "action": "close"}
+		]})
+	elif interaction_id == "hidden_car":
+		var unlocked := collected_cards.size() >= 7
+		_open_dialogue({"speaker": "HIDDEN LAKE LAUNCHER", "text": "A purple prototype sits beneath the evergreens. Seven raccoon cards reveal its ignition code." if not owned_cars.has("launcher") else "Your Lake Launcher is registered at every CARS phone.", "options": [
+			{"text": "Start it up" if unlocked else "Inspect the lock", "action": "unlock_hidden" if not owned_cars.has("launcher") else "select_car", "value": "launcher"},
+			{"text": "Leave it hidden", "action": "close"}
+		]})
+	else:
+		_open_dialogue(DialogueContent.world(interaction_id))
 
 func _open_dialogue(content: Dictionary) -> void:
 	player.controls_enabled = false
@@ -367,6 +416,40 @@ func _apply_world_effect(action: String, option: Dictionary) -> String:
 	if world.interactables.has(object_id):
 		world.interactables[object_id].celebrate()
 	match action:
+		"start_bonus":
+			if collected_cards.size() >= 7:
+				dialogue.close()
+				missions.start_mission(3)
+				return "Race started!"
+			return "Find all seven cards first. You currently have %d / 7." % collected_cards.size()
+		"unlock_hidden":
+			if collected_cards.size() < 7:
+				return "The ignition display shows seven empty card slots. You have found %d / 7." % collected_cards.size()
+			if not owned_cars.has("launcher"):
+				owned_cars.append("launcher")
+			_select_vehicle("launcher")
+			return "The Lake Launcher roars to life! It is now available at every CARS phone."
+		"buy_car":
+			var cost: int = option.get("cost", 0)
+			var vehicle_id: String = option.get("value", "comet")
+			if cups < cost:
+				return "You need %d more cups for this vehicle. Complete missions and explore for collectibles." % (cost - cups)
+			cups -= cost
+			if not owned_cars.has(vehicle_id):
+				owned_cars.append(vehicle_id)
+			_select_vehicle(vehicle_id)
+			_play_sound("success")
+			dialogue.set_options(DialogueContent.phone(owned_cars, selected_car, cups, collected_cards.size()).options)
+			return "%s purchased and selected for %d cups. Enjoy the new ride!" % [car.vehicle_name, cost]
+		"select_car":
+			var vehicle_id: String = option.get("value", "comet")
+			if not owned_cars.has(vehicle_id):
+				return "That vehicle is still locked."
+			_select_vehicle(vehicle_id)
+			dialogue.set_options(DialogueContent.phone(owned_cars, selected_car, cups, collected_cards.size()).options)
+			return "%s selected. It will be waiting right where you left your car." % car.vehicle_name
+		"locked_car":
+			return "Find all seven raccoon cards to reveal the Lake Launcher in Marymoor Meadows."
 		"scan_donut":
 			_play_sound("pickup")
 			return _discovery_reward("checkout", "DONUT SCANNED. UNEXPECTED ITEM IN BAGGING AREA: one perfectly good coffee cup.")
@@ -409,6 +492,13 @@ func _discovery_reward(flag: String, text: String) -> String:
 		return text + "  +1 coffee cup discovery bonus!"
 	return text
 
+func _select_vehicle(vehicle_id: String) -> void:
+	selected_car = vehicle_id
+	var defaults := {"comet": "e75b56", "cruiser": "459ec4", "rally": "efb94f", "launcher": "8c68b5"}
+	car_color = defaults.get(vehicle_id, "e75b56")
+	car.apply_vehicle(vehicle_id)
+	_save_progress()
+
 func _on_dialogue_closed() -> void:
 	hud.dialogue_open = false
 	get_tree().paused = false
@@ -434,6 +524,32 @@ func _on_pickup(pickup: TownPickup) -> void:
 	_play_sound("pickup")
 	_save_progress()
 
+func _on_bonus_card(card: BonusCard) -> void:
+	if not collected_cards.has(card.card_id):
+		collected_cards.append(card.card_id)
+	bonus_cards.erase(card)
+	cups += 2
+	_play_sound("success")
+	_save_progress()
+	if collected_cards.size() >= 7:
+		_on_announcement("ALL SEVEN CARDS!", "Overlake Overdrive and the hidden Lake Launcher are now unlocked. The rival race is waiting across the bridge!")
+	else:
+		_on_announcement("RACCOON CARD %d / 7" % collected_cards.size(), "+2 cups. Find all seven to unlock the Overlake rival race and a hidden vehicle.")
+
+func _on_reckless_bump(amount: float) -> void:
+	ruckus.add_ruckus(amount)
+
+func _on_busted(fine: int) -> void:
+	cups = maxi(0, cups - fine)
+	car.reset_car()
+	_play_sound("door")
+	_save_progress()
+	_on_announcement("PARKING FINE", "Enforcement caught up while you were slow. -%d cups. The ruckus meter has cleared." % fine)
+
+func _on_chase_ended(escaped: bool) -> void:
+	if escaped:
+		_on_announcement("ENFORCEMENT EVADED", "Nice escape! Stay out of trouble while the ruckus meter cools down.")
+
 func _play_sound(sound_name: String) -> void:
 	var path := "res://assets/audio/%s.wav" % sound_name
 	if ResourceLoader.exists(path) and is_instance_valid(sound_player):
@@ -448,10 +564,18 @@ func _load_progress() -> void:
 		return
 	cups = int(config.get_value("progress", "cups", 0))
 	collected_pickups = config.get_value("progress", "pickups", [])
-	_loaded_completed = config.get_value("progress", "missions", [false, false, false])
+	_loaded_completed = config.get_value("progress", "missions", [false, false, false, false, false])
 	world_flags = config.get_value("progress", "world_flags", [])
 	car_color = config.get_value("progress", "car_color", "e75b56")
+	owned_cars = config.get_value("progress", "owned_cars", ["comet"])
+	selected_car = config.get_value("progress", "selected_car", "comet")
+	collected_cards = config.get_value("progress", "cards", [])
+	car.apply_vehicle(selected_car)
 	car.set_color(Color(car_color))
+	for card in bonus_cards.duplicate():
+		if collected_cards.has(card.card_id):
+			bonus_cards.erase(card)
+			card.queue_free()
 	# Rebuild pickups after discovering which ones were previously collected.
 	for pickup in pickups.duplicate():
 		if collected_pickups.has(pickup.get_meta("pickup_id")):
@@ -465,6 +589,9 @@ func _save_progress() -> void:
 	config.set_value("progress", "missions", missions.completed)
 	config.set_value("progress", "world_flags", world_flags)
 	config.set_value("progress", "car_color", car_color)
+	config.set_value("progress", "owned_cars", owned_cars)
+	config.set_value("progress", "selected_car", selected_car)
+	config.set_value("progress", "cards", collected_cards)
 	config.save(save_path)
 
 func _notification(what: int) -> void:

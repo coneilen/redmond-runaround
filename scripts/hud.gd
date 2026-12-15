@@ -14,6 +14,8 @@ var timer_label: Label
 var cups_label: Label
 var speed_label: Label
 var mode_label: Label
+var ruckus_label: Label
+var ruckus_bar: ProgressBar
 var prompt_label: Label
 var dialog_panel: PanelContainer
 var dialog_title: Label
@@ -48,7 +50,7 @@ func _build_game_hud() -> void:
 	var title := _label(brand_box, "REDMOND RUNAROUND", 26, Color("fff0b5"))
 	title.add_theme_constant_override("outline_size", 2)
 	var sub := _label(brand_box, "A SMALL TOWN. A BIG TO-DO LIST.", 12, Color("80dfcf"))
-	cups_label = _label(brand_box, "☕ 0   •   0 / 3 MISSIONS", 16, Color.WHITE)
+	cups_label = _label(brand_box, "☕ 0   •   0 / 5 JOBS   •   ★ 0 / 7", 15, Color.WHITE)
 
 	var mission_panel := _panel(game_layer, Vector2.ZERO, Vector2(460, 108))
 	mission_panel.anchor_left = 1.0
@@ -73,14 +75,14 @@ func _build_game_hud() -> void:
 	minimap.offset_bottom = -24
 	game_layer.add_child(minimap)
 
-	var speed_panel := _panel(game_layer, Vector2.ZERO, Vector2(180, 92))
+	var speed_panel := _panel(game_layer, Vector2.ZERO, Vector2(220, 160))
 	speed_panel.anchor_left = 1.0
 	speed_panel.anchor_right = 1.0
 	speed_panel.anchor_top = 1.0
 	speed_panel.anchor_bottom = 1.0
-	speed_panel.offset_left = -204
+	speed_panel.offset_left = -244
 	speed_panel.offset_right = -24
-	speed_panel.offset_top = -116
+	speed_panel.offset_top = -184
 	speed_panel.offset_bottom = -24
 	var speed_box := VBoxContainer.new()
 	speed_box.add_theme_constant_override("separation", -5)
@@ -89,6 +91,15 @@ func _build_game_hud() -> void:
 	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mode_label = _label(speed_box, "WASD TO MOVE", 13, Color("80dfcf"))
 	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ruckus_label = _label(speed_box, "RUCKUS 0%", 11, Color("b8d5d7"))
+	ruckus_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ruckus_bar = ProgressBar.new()
+	ruckus_bar.max_value = 100.0
+	ruckus_bar.show_percentage = false
+	ruckus_bar.custom_minimum_size.y = 12
+	ruckus_bar.add_theme_stylebox_override("background", _style(Color("0b1d2c")))
+	ruckus_bar.add_theme_stylebox_override("fill", _style(Color("e65e58")))
+	speed_box.add_child(ruckus_bar)
 
 	prompt_label = _label(game_layer, "", 18, Color.WHITE)
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -228,12 +239,15 @@ func show_dialog(title: String, text: String) -> void:
 	dialog_panel.modulate.a = 1.0
 	dialog_time = 8.0
 
-func update_values(speed_kph: int, in_car: bool, cups: int, mission_text: String, time_left: float, complete_count: int, prompt: String) -> void:
-	cups_label.text = "☕ %d   •   %d / 3 MISSIONS" % [cups, complete_count]
+func update_values(speed_kph: int, in_car: bool, cups: int, mission_text: String, time_left: float, complete_count: int, prompt: String, ruckus_value: float = 0.0, chasing: bool = false, cards: int = 0) -> void:
+	cups_label.text = "☕ %d   •   %d / 5 JOBS   •   ★ %d / 7" % [cups, complete_count, cards]
 	mission_label.text = mission_text
-	timer_label.text = "%02d:%02d REMAINING" % [int(time_left) / 60, int(time_left) % 60] if time_left > 0 else "Talk to Eirini, Omotola or Zeke for an errand"
+	timer_label.text = "%02d:%02d REMAINING" % [int(time_left) / 60, int(time_left) % 60] if time_left > 0 else "Talk to the team • 7 cards unlock the bonus race"
 	speed_label.text = "%d KM/H" % speed_kph if in_car else "ON FOOT"
 	mode_label.text = "SPACE: HANDBRAKE" if in_car else "SHIFT: SPRINT"
+	ruckus_label.text = "OUTRUN ENFORCEMENT!" if chasing else "RUCKUS %d%%" % int(ruckus_value)
+	ruckus_label.add_theme_color_override("font_color", Color("ff7976") if chasing else Color("b8d5d7"))
+	ruckus_bar.value = ruckus_value
 	prompt_label.text = prompt
 
 func set_started() -> void:

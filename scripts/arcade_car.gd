@@ -1,8 +1,14 @@
 class_name ArcadeCar
 extends VehicleBody3D
 
+signal reckless_bump(impact: float)
+
 var controls_enabled := false
 var max_speed := 27.0
+var engine_power := 1750.0
+var steering_max := 0.56
+var vehicle_name := "Red Comet"
+var collision_cooldown := 0.0
 var spawn_transform: Transform3D
 var engine_player: AudioStreamPlayer3D
 var wheels: Array[VehicleWheel3D] = []
@@ -11,6 +17,9 @@ func _ready() -> void:
 	mass = 720.0
 	collision_layer = 4
 	collision_mask = 1 | 2 | 4
+	contact_monitor = true
+	max_contacts_reported = 4
+	body_entered.connect(_on_body_entered)
 	linear_damp = 0.12
 	angular_damp = 2.5
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -57,6 +66,7 @@ func _exit_tree() -> void:
 		engine_player.stream = null
 
 func _physics_process(delta: float) -> void:
+	collision_cooldown = maxf(0.0, collision_cooldown - delta)
 	if engine_player and engine_player.playing:
 		engine_player.pitch_scale = lerpf(engine_player.pitch_scale, 0.75 + linear_velocity.length() * 0.055, delta * 4.0)
 	if not controls_enabled:
@@ -67,8 +77,8 @@ func _physics_process(delta: float) -> void:
 	var throttle := Input.get_axis("reverse", "accelerate")
 	var steering_input := Input.get_axis("steer_right", "steer_left")
 	var speed_ratio := clampf(linear_velocity.length() / max_speed, 0.0, 1.0)
-	engine_force = throttle * 1750.0 * (1.0 - speed_ratio * 0.72)
-	steering = lerpf(steering, steering_input * lerpf(0.56, 0.28, speed_ratio), delta * 6.0)
+	engine_force = throttle * engine_power * (1.0 - speed_ratio * 0.72)
+	steering = lerpf(steering, steering_input * lerpf(steering_max, 0.28, speed_ratio), delta * 6.0)
 	brake = 0.0
 	if is_zero_approx(throttle):
 		brake = 1.8
@@ -82,6 +92,44 @@ func _physics_process(delta: float) -> void:
 		flat_velocity = flat_velocity.normalized() * max_speed
 		linear_velocity.x = flat_velocity.x
 		linear_velocity.z = flat_velocity.z
+
+func apply_vehicle(vehicle_id: String) -> void:
+	match vehicle_id:
+		"cruiser":
+			vehicle_name = "Campus Cruiser"
+			max_speed = 24.0
+			engine_power = 1500.0
+			steering_max = 0.64
+			mass = 650.0
+			set_color(Color("459ec4"))
+		"rally":
+			vehicle_name = "Raccoon Rally"
+			max_speed = 32.0
+			engine_power = 2100.0
+			steering_max = 0.58
+			mass = 700.0
+			set_color(Color("efb94f"))
+		"launcher":
+			vehicle_name = "Lake Launcher"
+			max_speed = 35.0
+			engine_power = 2350.0
+			steering_max = 0.6
+			mass = 760.0
+			set_color(Color("8c68b5"))
+		_:
+			vehicle_name = "Red Comet"
+			max_speed = 27.0
+			engine_power = 1750.0
+			steering_max = 0.56
+			mass = 720.0
+			set_color(Color("e75b56"))
+
+func _on_body_entered(body: Node) -> void:
+	if controls_enabled and collision_cooldown <= 0.0 and (body is TrafficCar or body is ParkingEnforcer):
+		var impact := Vector3(linear_velocity.x, 0, linear_velocity.z).length()
+		if impact > 4.0:
+			collision_cooldown = 1.2
+			reckless_bump.emit(clampf(impact * 3.0, 15.0, 38.0))
 
 func set_color(color: Color) -> void:
 	for child in get_children():
