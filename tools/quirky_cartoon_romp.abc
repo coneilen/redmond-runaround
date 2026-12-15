@@ -1,0 +1,108 @@
+%abc-2.1
+X:1
+T:Quirky Cartoon Romp
+C:Redmond Runaround
+M:4/4
+L:1/8
+Q:1/4=174
+V:1 name="Lead Woodwind/Xylo" clef=treble
+V:2 name="Punchy Brass" clef=treble
+V:3 name="Bass/Tuba" clef=bass
+V:4 name="Percussion" clef=perc
+K:C lydian
+V:1
+%%MIDI channel 1
+%%MIDI program 73
+%%MIDI control 7 110
+%%MIDI control 10 47
+!mf!z2 C E ^F G B c | e2 d c B G F E |
+!f!C F B c e f g b | c'2 z2 .[cf] z3 |
+!mf!z G .c B z ^F G e- | e d/ c/ B G A2 z E |
+.F A d ^c =c B G E | z2 .D .F .A .c B2 |
+z e .b .a g2 f d- | d B G ^G A c e z |
+c B/ A/ G E F c B G | .D z .A z .F .E .D .C |
+!f!z G c e ^d e a g- | g f/ e/ d A B2 z G |
+c F G B e d ^c =c | [M:3/4].B .G .F z .C z |
+[M:4/4][K:G lydian]!f!G A B ^c d e f g | a g f e d2 z2 |
+z D E F G A B c | d f a g .c2 z2 |
+B c d e f g a b | c' b a g f e d c |
+z B d ^d e g f d- | [M:5/4]d c A F D z .G .c .d z |
+[M:4/4][K:C lydian]!ff!z G c B ^F G e d | c2 B/ c/ d e f g a |
+b g e c A F D B, | C E G B d f a c' |
+b2 .g .e z .f .d .B | c B A G ^F E ^D =D |
+!crescendo(!C E F A c e f b!crescendo)! | !ff!.[ceg] z7 |]
+V:2
+%%MIDI channel 2
+%%MIDI program 56
+%%MIDI control 7 104
+%%MIDI control 10 82
+!mf!z2 .C .E .^F .G .B .c | [EGc]2 z [DFA] [CEG]2 z2 |
+!f!.C .F .G .B .c .e .f .g | [EGB]2 z2 .[CFB] z3 |
+!mf!z .[EGc] z .[DFB] z2 .[EGc] z | z .[DFB] z2 .[CEA] z .[CEG] z |
+z2 .[DFA] z .[DFA] z .[EGB] z | .[DFB] z2 .[DFB] z .[EGc] z2 |
+z .[CEG] z .[EGc] z2 .[DFB] z | z2 .[EGB] z .[EAc] z .[EAc] z |
+z .[CEG] z .[CEG] z .[DFA] z .[DFB] | .[DFA] z .[DFB] z .[DFA] z .[CEG] z |
+!f!z .[EGc] z .[EGB] z .[FAd] .[EGc] z | z2 .[DFB] z .[GBe] z2 .[DFB] |
+.[EGc] z .[DFB] z .[EAc] z .[^CEG] z | [M:3/4].[DFB] z .[CFB] z .[CEG] z |
+[M:4/4][K:G lydian]!f!z2 .[GBd] z .[Ace] z .[Bdf] z | .[Ace] z .[GBd] z2 .[FAd] .[GBd] z |
+z .[DFA] z .[EGB] z .[FAc] z .[GBd] | z2 .[FAd] z .[Ace] z .[GBd] z |
+.[GBd] z .[Ace] z .[Bdf] z .[ceg] z | z .[Bdf] z .[Ace] z .[GBd] z .[FAc] |
+z2 .[GBd] z .[^GBd] z .[Ace] z | [M:5/4].[FAd] z .[FAc] z .[DFA] z .[GBd] .[Ace] .[Bdf] z |
+[M:4/4][K:C lydian]!ff!.[CEG] z .[EGc] z .[DFB] z .[EGc] z | z .[EGc] z .[DFB] .[EGc] z .[FAC] z |
+.[GBe] z .[EGc] z .[DFA] z .[DFB] z | .[CEG] .[EGc] .[GBe] .[Bdf] .[dfa] z .[egb] z |
+.[GBe]2 z .[EGc] z .[DFB] z .[DFA] | .[EGc] z .[CEA] z .[DFA] z .[GBd] z |
+!crescendo(!.[CEG] .[CEG] .[DFA] .[DFA] .[EGc] .[EGc] .[GBd] .[GBd]!crescendo)! | !ff!.[CEGB] z7 |]
+V:3
+%%MIDI channel 3
+%%MIDI program 58
+%%MIDI control 7 112
+%%MIDI control 10 61
+!mf!C,,2 z2 G,,2 z2 | A,,2 z2 E,,2 z2 |
+.C,, .E,, .F,, .G,, .B,, .C, .E, .G, | .C,,2 z2 .^F,, z3 |
+!mf!.C,, z .G,, z .C, z .B,, z | .A,, z .E,, z .A,, .B,, .C, .^C, |
+.D, z .A,, z .D,, z .F,, .A,, | .G,, z .D, z .G,, .A,, .B,, .G,, |
+.C,, z .G,, z .E,, z .G,, z | .A,, z .E,, z .A,, z .^G,, .A,, |
+.C, z .G,, z .D, z .A,, z | .D,, z .A,, z .G,, z .G,,, z |
+!f!.C,, .E,, .G,, .B,, .C, z .G,, z | .G,, z .D, z .G,, .A,, .B,, .D, |
+.C, z .G,, z .A,, z .^C, z | [M:3/4].D, z .G,, z .C,, z |
+[M:4/4][K:G lydian]!f!.G,, z .D, z .G, z .D, z | z2 .D,, .A,, .D, z .G,, z |
+.E,, z .B,, z .E, z .B,, z | .D,, .F,, .A,, .C, .D, z .D,, z |
+.G,, .A,, .B,, .C, .D, .E, .F, .G, | .A,, z .E, z .D, z .A,, z |
+.G,, z .B,, z .E, z .A,, z | [M:5/4].D, z .A,, z .D,, z .G,, .C, .D, z |
+[M:4/4][K:C lydian]!ff!.C,, z .G,, z .C, .B,, .A,, .G,, | .C,, .D,, .E,, .F,, .G,, .A,, .B,, .C, |
+.E,, z .B,, z .D,, z .G,, z | .C,, .E,, .G,, .B,, .D, .F, .A, .G, |
+.E, z .C, z .D, z .G,, z | .C, .B,, .A,, .G,, .F,, .E,, .^D,, .=D,, |
+!crescendo(!.C,, .G,, .D,, .A,, .E,, .B,, .G,, .G,,,!crescendo)! | !ff!.C,, z7 |]
+V:4
+%%MIDI channel 10
+%%MIDI control 7 100
+!mp!z4 z2 .^F,, .^F,, | .C,, z .D,, z .C,, z .D,, z |
+!mf!.C,, .^F,, .D,, .^F,, .C,, .D,, .D,, .D,, | .[C,,^C,]2 z2 .[=C,,D,,] z3 |
+!mf!.[C,,^F,,] .^F,, .[D,,^F,,] .^F,, .[C,,^F,,] .^F,, .[D,,^F,,] .^F,, |
+.[C,,^F,,] .^F,, .[D,,^F,,] .^F,, .C,, .[C,,^F,,] .D,, .^F,, |
+.[C,,^F,,] .^F,, .D,, .^F,, .[C,,^F,,] .^F,, .D,, .^F,, |
+.C,, .^F,, .D,, .^F,, .C,, .D,, .D,,/ .D,,/ .^F,, |
+.[C,,^C,] .^F,, .D,, .^F,, .[=C,,^F,,] .^F,, .D,, .^F,, |
+.C,, .^F,, .[D,,^F,,] .^F,, .C,, .^F,, .D,, .C,, |
+.[C,,^F,,] .^F,, .D,, .^F,, .C,, .^F,, .[D,,^F,,] .^F,, |
+.C,, z .D,, z .C,, .D,, .^F,, .D,, |
+!f!.[C,,^C,] .^F,, .D,, .^F,, .=C,, .^F,, .D,, .^F,, |
+.C,, .^F,, .D,, .^F,, .[C,,^F,,] .C,, .D,, .^F,, |
+.C,, .^F,, .D,, .^F,, .C,, .D,, .D,,/ .D,,/ .D,, |
+[M:3/4].[C,,^F,,] z .D,, z .[C,,^C,] z |
+[M:4/4][K:G lydian]!f!.[=C,,^C,] .^F,, .D,, .^F,, .=C,, .^F,, .D,, .^F,, |
+.[=C,,^F,,] .^F,, .D,, .^F,, .=C,, z .[D,,^F,,] z |
+.=C,, .^F,, .D,, .^F,, .=C,, .^F,, .D,, .^F,, |
+.[=C,,^F,,] .D,, .^F,, .D,, .=C,, z .D,, z |
+.=C,, .^F,, .D,, .^F,, .=C,, .^F,, .D,, .^F,, |
+.[=C,,^F,,] .^F,, .D,, .^F,, .=C,, .=C,, .D,, .^F,, |
+.=C,, .^F,, .D,, .^F,, .=C,, .D,, .D,,/ .D,,/ .D,, |
+[M:5/4].[=C,,^C,] z .D,, z .=C,, .^F,, .D,, .D,, .[=C,,^C,] z |
+[M:4/4][K:C lydian]!ff!.[C,,^C,] .^F,, .D,, .^F,, .=C,, .^F,, .D,, .^F,, |
+.[C,,^F,,] .^F,, .D,, .^F,, .C,, .C,, .D,, .^F,, |
+.C,, .^F,, .D,, .^F,, .C,, .^F,, .D,, .^F,, |
+.[C,,^C,] .^F,, .D,, .^F,, .=C,, .D,, .D,, .D,, |
+.C,, .^F,, .D,, .^F,, .C,, .^F,, .D,, .^F,, |
+.C,, .D,, .C,, .D,, .C,, .D,, .C,, .D,, |
+!crescendo(!.C,, .D,,/ .D,,/ .D,,/ .D,,/ .D,,/ .D,,/ .C,, .D,, .D,, .D,,!crescendo)! |
+!ff!.[C,,D,,^C,] z7 |]

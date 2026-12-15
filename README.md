@@ -37,7 +37,7 @@ Slow down before exiting the car. If you get stuck, use **Recover**. Progress is
 
 ## Opening and conversations
 
-The game opens with **The Great Donut Getaway**, a 28.8-second cartoon short. Byte Size Mart loses its rooftop sign, Zeke loses control of his coffee, and Colin somehow ends up chasing his own car. The original stereo score pairs brass and strings with woodwinds, bells, percussion and timed cartoon sound effects.
+The game opens with **The Great Donut Getaway**, a 44-second cartoon short. Byte Size Mart loses its rooftop sign, Zeke loses control of his coffee, and Colin somehow ends up chasing his own car. The original theme, **Quirky Cartoon Romp**, pairs flute, trumpet, tuba and drums with timed cartoon sound effects.
 
 Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button. The title screen also has **Replay the Town Tour** if you missed it.
 
@@ -122,7 +122,7 @@ godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/smoke_test.gd
 ```
 
-The smoke test performs 156 checks across the intro, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
+The smoke test performs 158 checks across the intro, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
 
 Capture the rendered source game directly to `build/` on a Mac with a display:
 
@@ -154,12 +154,15 @@ The script exports `dist/RedmondRunaround.app`, ad-hoc signs it if `codesign` is
 
 ## Regenerate original audio
 
+Godot plays the bundled WAV files directly. Only developers rebuilding the intro need [GeneralUser GS 2.0.3](https://www.schristiancollins.com/generaluser.php), `abc2midi` and FluidSynth. Place `GeneralUser-GS.sf2` in the ignored `build/` folder, or pass the path to the script.
+
 ```sh
 python3 tools/generate_audio.py
+brew install abcmidi fluid-synth
 python3 tools/generate_intro_audio.py
 ```
 
-These use only Python's standard library and recreate the eight gameplay WAV files and the 44.1 kHz stereo intro score deterministically. The intro runs for 18 bars of 4/4 at 150 BPM, with two bars per sequence.
+The gameplay generator uses only Python's standard library. The intro generator compiles [the ABC score](tools/quirky_cartoon_romp.abc) to `build/Quirky-Cartoon-Romp.mid`, renders the instruments, and mixes the sound effects into `assets/audio/intro_theme.wav` at 44.1 kHz stereo. The 32 bars at 174 BPM include a 3/4 bar and a 5/4 bar. Keep the beat cues in `scripts/intro_director.gd` in sync when editing the score.
 
 ## Project layout
 

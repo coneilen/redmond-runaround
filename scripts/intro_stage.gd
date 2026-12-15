@@ -78,25 +78,28 @@ func _build_mascot() -> void:
 	for i in range(6):
 		Toon.sphere(mascot, 0.18, Vector3(0.23+i*0.105,0.29+i*0.105,-0.27), ink if i%2 else fur)
 
-func perform(seconds: float, length: float) -> void:
-	var next := mini(8, int(seconds / length))
+func perform(next: int, fraction: float) -> void:
 	if sequence != next:
 		for actor in actors.values():
 			actor.hide()
 		for prop in [donut, cup, mascot, car, toll, scorecard]:
 			prop.hide()
 		sequence = next
-	var t := seconds - sequence * length
+	# Poses use the original 3.2-unit choreography, independent of shot length.
+	var t := fraction * 3.2
 	for puff in dust:
 		puff.hide()
 	rotation.y = 0.0
 	match sequence:
-		0, 1: _mart(maxf(0.0, seconds-length))
+		0: _mart(0)
+		1: _mart(t)
 		2: _coffee(t)
 		3: _school(t)
 		4: _pursuit(t)
-		5, 6: _toll_booth(seconds-5*length)
-		7, 8: _photo(minf(4.4, seconds-7*length))
+		5: _toll_booth(t)
+		6: _toll_booth(3.2+t)
+		7: _photo(t)
+		8: _photo(minf(4.4, 3.2+t))
 
 func _frame(eye: Vector3, aim: Vector3, fov: float, roll := 0.0) -> void:
 	camera.position = eye

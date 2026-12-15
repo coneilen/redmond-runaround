@@ -10,6 +10,8 @@ When reasonably practical, credit **“Redmond Runaround contributors”** and l
 
 Godot Engine is separate third-party software licensed under its own license. Godot license notices are included by Godot's export process.
 
+**Quirky Cartoon Romp** is an original composition. The intro recording uses [GeneralUser GS 2.0.3](https://www.schristiancollins.com/generaluser.php) by S. Christian Collins, rendered offline with FluidSynth. The [GeneralUser GS license](https://github.com/mrbumpy409/GeneralUser-GS/blob/684543d5e5efaef08d02be50dcda8d552478fa60/documentation/LICENSE.txt) permits musical recordings. The SoundFont and its individual samples are not distributed as assets or licensed under this project's CC BY terms.
+
 ## Names and likenesses
 
 The CC BY license covers copyright in the original character artwork. It does **not** grant independent publicity, privacy, endorsement, or personality rights in a real person's name or likeness. Anyone planning to distribute modified versions featuring recognizable cast members should obtain any permissions required for their use and jurisdiction.

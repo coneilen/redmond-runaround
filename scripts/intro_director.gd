@@ -3,9 +3,11 @@ extends Node3D
 
 signal finished
 
-# Two bars per sequence, in 4/4 at 150 BPM. The score is the edit clock.
-const SEQUENCE := 3.2
-const INTRO_DURATION := 28.8
+# Zero-based quarter-note cues for Quirky Cartoon Romp. Bar 16 loses a
+# beat (3/4); bar 24 gives it back (5/4) as the donut lands on Hansel.
+const BEAT := 60.0 / 174.0
+const CUTS := [0, 12, 28, 44, 63, 79, 96, 108, 120, 128]
+const INTRO_DURATION := 128 * BEAT
 const INK := Color("221b39")
 const GOLD := Color("ffda49")
 
@@ -145,30 +147,35 @@ func _process(delta: float) -> void:
 
 func seek_picture(seconds: float) -> void:
 	_elapsed = clampf(seconds, 0.0, INTRO_DURATION)
-	stage.perform(_elapsed, SEQUENCE)
+	var beat := snappedf(_elapsed / BEAT, 0.00001)
+	var shot := 0
+	while shot < CUTS.size() - 2 and beat >= CUTS[shot+1]:
+		shot += 1
+	var fraction := inverse_lerp(CUTS[shot], CUTS[shot+1], beat)
+	stage.perform(shot, fraction)
 	_clouds.clock = _elapsed
-	_clouds.parting = smoothstep(0.18, 2.85, _elapsed)
-	_clouds.modulate.a = 1.0 - smoothstep(2.52, 3.18, _elapsed)
-	_clouds.visible = _elapsed < SEQUENCE
+	_clouds.parting = smoothstep(0.7, 10.5, beat)
+	_clouds.modulate.a = 1.0 - smoothstep(9.5, 12.0, beat)
+	_clouds.visible = shot == 0
 	_logo.visible = _clouds.visible
 	_logo.pivot_offset = _logo.size * 0.5
-	var fly := smoothstep(2.40, 3.1, _elapsed)
+	var fly := smoothstep(9.0, 11.75, beat)
 	var pop := smoothstep(0.05, 0.67, _elapsed)
 	_logo.modulate.a = pop * (1.0 - fly)
 	_logo.scale = Vector2.ONE * (0.52 + 0.48 * pop + 0.09 * sin(9 * _elapsed) * exp(-_elapsed) + 2.8 * fly)
 	_logo.rotation = -0.068 + 0.08 * sin(_elapsed * 6) * exp(-_elapsed)
-	_countdown.visible = _elapsed >= 24.0 and _elapsed < 26.4
+	_countdown.visible = beat >= 114 and beat < 123
 	if _countdown.visible:
-		var count := (_elapsed-24.0)/0.8
+		var count := (beat-114)/3
 		_countdown.text = "SAY CHEESE!   %d" % (3-int(count))
 		_countdown.modulate.a = 1.0-smoothstep(0.55,1.0,fmod(count,1.0))
-	_stamp.visible = _elapsed >= 27.2
+	_stamp.visible = beat >= 124
 	_stamp.pivot_offset = _stamp.size * 0.5
 	_stamp.rotation = -0.045
-	_stamp.scale = Vector2.ONE * (1.0 + 0.65 * (1.0 - smoothstep(27.2, 27.44, _elapsed)))
-	_flash.color = Color(1, 1, 1, 1.0 - smoothstep(26.8, 27.12, _elapsed)) if _elapsed >= 26.8 else Color.TRANSPARENT
-	if _elapsed > 28.5:
-		_flash.color = Color(0, 0, 0, smoothstep(28.5, INTRO_DURATION, _elapsed))
+	_stamp.scale = Vector2.ONE * (1.0 + 0.65 * (1.0 - smoothstep(124, 124.65, beat)))
+	_flash.color = Color(1, 1, 1, 1.0 - smoothstep(123, 123.95, beat)) if beat >= 123 else Color.TRANSPARENT
+	if beat > 127:
+		_flash.color = Color(0, 0, 0, smoothstep(127, 128, beat))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not active or not event.is_pressed() or event.is_echo():

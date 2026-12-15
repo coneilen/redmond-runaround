@@ -21,10 +21,10 @@ func capture() -> void:
 			at_time = argument.to_float()
 	game.intro.set_process(false)
 	if "--sheet" in OS.get_cmdline_user_args():
-		var times := [1.7, 3.45, 4.55, 5.4, 6.88, 7.8, 8.96, 10.8, 12.1, 13.7, 15.36, 16.9, 18.35, 19.85, 21.6, 23.5, 25.33, 26.6, 27.7, 28.4]
+		var beats := [6, 13, 18, 23, 30, 35, 41, 51.125, 59, 67, 76, 84, 91, 99, 104, 112, 118, 122.5, 125, 127]
 		var sheet := Image.create_empty(1600,1250,false,Image.FORMAT_RGB8)
-		for i in range(times.size()):
-			game.intro.seek_picture(times[i])
+		for i in range(beats.size()):
+			game.intro.seek_picture(beats[i] * IntroDirector.BEAT)
 			await process_frame
 			await RenderingServer.frame_post_draw
 			var shot := root.get_texture().get_image()

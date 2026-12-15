@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — Quirky Cartoon Romp
+
+- Set the opening to the full four-part ABC composition at 174 BPM. Godot plays a stereo General MIDI render with synchronized cartoon effects.
+- Retimed the film to 128 quarter notes. The 5/4 bar leads into Hansel's donut gag, and the last chord lands on the photo caption.
+- Added score regeneration instructions and two timing checks, bringing the smoke suite to 158 checks.
+
 ## 0.4.0 — The Great Donut Getaway
 
 - Replaced the five-stop opening tour with a 28.8-second comedy short starring Eirini, Zeke, Omotola, Colin, Hansel, Andrew and a raccoon.
