@@ -68,4 +68,3 @@ All cutscenes run through `StoryScene`, pausing mission timers while playing and
 - Selectable playable cast members and outfit unlocks
 - More complex traffic navigation and optional race difficulties
 - Additional interiors and a third district
-- Developer ID signing and notarized public builds

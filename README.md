@@ -12,9 +12,9 @@ The **0.8.1** source build includes the three-part episode **The Department of G
 
 ## Play
 
-Download the macOS ARM64 ZIP from [GitHub Releases](https://github.com/coneilen/redmond-runaround/releases), unzip it, and open **RedmondRunaround.app**.
+Download the [official macOS Apple Silicon ZIP](https://github.com/coneilen/redmond-runaround/releases/latest), unzip it, move **RedmondRunaround.app** to Applications, and double-click to play. Requires macOS 13 or newer on an Apple Silicon Mac.
 
-Early builds are ad-hoc signed rather than Apple Developer ID notarized. On macOS, you may need to **right-click the app → Open → Open**. Only use this workaround for a build downloaded from this repository's official Releases page.
+The official **v0.8.1** app is Developer ID signed and notarized by Apple, with the ticket stapled to the app. To verify the ZIP, download `SHA256SUMS.txt` from the same release and run `shasum -a 256 -c SHA256SUMS.txt` in the download directory.
 
 ### Controls
 
@@ -217,7 +217,7 @@ Install the matching **Godot 4.8 export templates**, then run:
 bash tools/export_macos.sh
 ```
 
-The script exports `dist/RedmondRunaround.app`, ad-hoc signs it if `codesign` is available, and creates a release ZIP. Production distribution should replace ad-hoc signing with an Apple Developer ID signature and notarization.
+This script creates a local test build at `dist/RedmondRunaround.app` and a ZIP. It uses ad-hoc signing when `codesign` is available. Official distribution builds are exported separately, signed with Developer ID and hardened runtime, notarized and stapled before packaging.
 
 ## Regenerate original audio
 
@@ -259,7 +259,6 @@ The [full orchestral arrangement](tools/romp_score.py) develops the hook from th
 - More character animation and voiced dialogue
 - A third district and additional interiors
 - Remappable inputs and additional accessibility options
-- Developer ID signed and notarized releases
 
 ## License
 
