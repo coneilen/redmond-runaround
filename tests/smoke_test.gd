@@ -150,7 +150,7 @@ func _run() -> void:
 	legacy.set_value("progress", "missions", [false, true, false, false, false])
 	legacy.save(game.save_path)
 	root.add_child(game)
-	check(game.missions.completed == [false, true, false, false, false, false, false], "A five-job save should preserve its completed jobs and append both chapters")
+	check(game.missions.completed == [false, true, false, false, false, false, false, false, false, false], "A five-job save should preserve its completed jobs and append the three episode chapters")
 	await process_frame
 	await physics_frame
 	check(game.intro != null and game.intro.active, "The cinematic intro should play on launch")

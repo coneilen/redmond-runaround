@@ -52,10 +52,20 @@ Andrew first helps Colin close Hansel's ad kiosks, then tips off Theo about a wa
 
 After the route, Andrew offers **Moon With a View** at Cloud Nine Mall. Redirect the three dishes in any order. Approach the final stadium console on foot to take Hansel's face off the moon. Existing saves keep their original five completion flags, with new chapters appended.
 
+## The Department of Going Up (Episode 1)
+
+**Chau** starts the three-part episode at Caffeine Cascade (`scripts/going_up.gd`). Colin signs up for Hansel's nonexistent twelfth floor and then teams up with his neighbors through varied, non-linear mechanics:
+
+1. **Exhibit A** — `PhotoCamera` checks live unprojected framing and timing on the 30-meter escalator (`airborne_riders()`) and giant lens (`toast_strength()`), with Chaitanya's bicycle bell cueing the drop. Returning to Chau splits the story between **Raincheck TV** and **Andrew**'s refund clause.
+2. **Paper Trail** — After timing Marigold the elephant's trunk dip at Willow Refuge, the studio route sends Colin and **Lin** after a moving purple courier van to Trash Summit, while Andrew's route lets the player choose between a Marymoor raccoon paw print + **One-Line** train ride to Civic Station or a loaner-bus fan club pickup at Overlake Overdrive.
+3. **Live From Floor 404** — Driving **Theo**'s loaner school bus preserves the player's own selected vehicle and paint color afterward. Depending on the Exhibit A choice, the finale either puts Colin on **Zeke**'s three-channel **Raincheck TV** mixing desk (`LiveMix`) or stages a public bounce demonstration off the escalator onto the emergency pastry, leaving saved changes to Hansel's fee sign, the mart bulletin, the Raincheck TV headline, the raccoon's promotion and neighbor reactions.
+
+All cutscenes run through `StoryScene`, pausing mission timers while playing and restoring cameras, controls, crowds and audio cleanly on skip.
+
 ## Useful future expansion
 
-- More character-specific story chapters and selectable playable cast members
-- Outfit unlocks and additional mission archetypes such as following a moving target
+- Additional three-job episodes (*Forecast: Mostly Indoors* at Drizzle Pavilion, *The Quietest Night in Redmond* at The Velvet Fern, and *The Great Breakfast Recall*)
+- Selectable playable cast members and outfit unlocks
 - More complex traffic navigation and optional race difficulties
 - Additional interiors and a third district
 - Developer ID signing and notarized public builds

@@ -21,3 +21,5 @@ jobs:
         run: ./godot --headless --path . --editor --quit
       - name: Run gameplay smoke test
         run: ./godot --headless --path . --script res://tests/smoke_test.gd
+      - name: Run episode story test
+        run: ./godot --headless --path . --script res://tests/episode_test.gd

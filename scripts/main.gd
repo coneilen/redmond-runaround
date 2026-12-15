@@ -64,6 +64,7 @@ func _ready() -> void:
 	missions = MissionManager.new()
 	missions.name = "Missions"
 	add_child(missions)
+	missions.setup_episode(self)
 	missions.announcement.connect(_on_announcement)
 	missions.completed_mission.connect(_on_mission_complete)
 	missions.public_nuisance.connect(_on_reckless_bump)
@@ -104,6 +105,7 @@ func _ready() -> void:
 	_load_progress()
 	for i in range(MissionManager.MISSIONS.size()):
 		missions.completed[i] = bool(_loaded_completed[i]) if i < _loaded_completed.size() else false
+	missions.episode.restore(config_story)
 	player.controls_enabled = false
 	car.controls_enabled = false
 	_on_announcement("WELCOME TO REDMOND", "Talk to Eirini at Byte Size Mart and choose an errand. Look for name tags to find people you can talk to!")
@@ -302,6 +304,8 @@ func resume_game() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not started or get_tree().paused or (is_instance_valid(intro) and intro.active):
 		return
+	if is_instance_valid(missions.episode) and missions.episode.handle_input(event):
+		return
 	if event.is_action_pressed("interact"):
 		if world.sights.riding:
 			return
@@ -405,7 +409,9 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(hud):
 		return
 	var prompt := ""
-	if started and not get_tree().paused:
+	if started and not get_tree().paused and is_instance_valid(missions.episode):
+		prompt = missions.episode.prompt()
+	if started and not get_tree().paused and prompt.is_empty():
 		if world.sights.riding:
 			prompt = "ONE-LINE  •  Next stop in a few seconds"
 		elif in_car:
@@ -449,6 +455,7 @@ func open_character_dialogue(person_name: String) -> void:
 	hud.root.hide()
 	dialogue_context = {"kind": "character", "id": person_name}
 	var content := DialogueContent.character(person_name, missions.active_id, missions.completed)
+	missions.episode.decorate(person_name, content)
 	_open_dialogue(content)
 
 func open_world_dialogue(interaction_id: String) -> void:
@@ -501,6 +508,14 @@ func _on_dialogue_option(option: Dictionary) -> void:
 				car.reset_car(Vector3(-53, 1.1, 60.5))
 				_enter_car()
 			missions.start_mission(mission_id)
+		"episode_start":
+			var job_id: int = option.get("value", 7)
+			dialogue.close()
+			missions.start_mission(job_id)
+		"evidence":
+			missions.episode.choose_evidence(option.get("value", "studio"))
+		"approach":
+			missions.episode.choose_approach(option.get("value", "train"))
 		"tutorial":
 			var content := DialogueContent.tutorial(option.get("value", "root"))
 			dialogue.set_response(content.text)
@@ -679,6 +694,7 @@ func _play_sound(sound_name: String) -> void:
 		sound_player.play()
 
 var _loaded_completed: Array = []
+var config_story: Dictionary = {}
 
 func _load_progress() -> void:
 	var config := ConfigFile.new()
@@ -692,6 +708,7 @@ func _load_progress() -> void:
 	owned_cars = config.get_value("progress", "owned_cars", ["comet"])
 	selected_car = config.get_value("progress", "selected_car", "comet")
 	collected_cards = config.get_value("progress", "cards", [])
+	config_story = config.get_value("story", "going_up", {})
 	car.apply_vehicle(selected_car)
 	car.set_color(Color(car_color))
 	for card in bonus_cards.duplicate():
@@ -714,6 +731,7 @@ func _save_progress() -> void:
 	config.set_value("progress", "owned_cars", owned_cars)
 	config.set_value("progress", "selected_car", selected_car)
 	config.set_value("progress", "cards", collected_cards)
+	config.set_value("story", "going_up", missions.episode.serialize())
 	config.save(save_path)
 
 func _notification(what: int) -> void:

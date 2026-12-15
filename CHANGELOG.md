@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 — The Department of Going Up
+
+- Added the first three-job, branching sitcom episode, **The Department of Going Up**, starting with **Chau** at Caffeine Cascade and weaving **Colin**, **Hansel** and **Andrew** together with **Chaitanya**, **David**, **Lin**, **Theo**, **Zeke** and **John**.
+- **Exhibit A** adds an interactive camera viewfinder (`PhotoCamera`) that evaluates live rider timing, Hansel's fee sign and the giant lens toasting The Popsicle Palace, followed by a choice of giving the evidence to **Raincheck TV** or **Andrew**.
+- **Paper Trail** pairs **David** with an animated trunk-dipping envelope handoff from **Marigold** the elephant, then branches into either **Lin**'s courier van pursuit to Trash Summit or **Andrew**'s choice of a Marymoor raccoon paw print + **One-Line** train ride versus a loaner-bus fan club pickup.
+- **Live From Floor 404** puts Colin in **Theo**'s loaner bus and branches into either **Zeke**'s three-channel **Raincheck TV** mixing desk (`LiveMix`) or a public escalator-to-pastry demonstration, leaving persistent aftermath signs, mart bulletins, TV headlines, raccoon promotion and updated NPC dialogue.
+- Added skippable in-engine story scenes (`StoryScene`) that pause mission timers and restore cameras, crowds, vehicles and controls cleanly on skip or completion, plus timeout cleanup and replay options for every episode job.
+- Added `tests/episode_test.gd` (65 checks covering both branches, timing rejection, both endings, failure/timeout cleanup, replay and save migration) and added it to CI.
+
 ## 0.7.0 — The Missing Floor
 
 - Extended the street grid with a civic district, northern loop, western bypass, South Market and eastern ridge. The pocket guide has 36 landmark entries and six wildlife destinations.

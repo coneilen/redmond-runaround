@@ -14,6 +14,7 @@ const CHROME := Color("b1bcc7")
 var sites: Dictionary[String,Node3D] = {}
 var _town: Node3D
 var _clock := 0.0
+var story_time := -1.0
 var _wheel: Node3D
 var _baskets: Array[Node3D] = []
 var _carousel: Node3D
@@ -43,6 +44,7 @@ var _embers: Array[Node3D] = []
 var _smoke: Array[Node3D] = []
 var _beam: Node3D
 var _toast: Node3D
+var studio_headline: Label3D
 var _garbage: Array[Node3D] = []
 var _pad: StaticBody3D
 var _bounce := 0.0
@@ -286,7 +288,7 @@ func _civic() -> void:
 	Toon.solid_box(studio,Vector3(10,1.6,2.8),Vector3(0,.88,-3),TEAL)
 	Toon.label(studio,"RAIN CHECK   /   LIVE",Vector3(0,1,-1.5),53,CREAM)
 	Toon.box(studio,Vector3(14,4,.22),Vector3(0,3,-7.57),Color("396eaa"))
-	Toon.label(studio,"TODAY: 100% WEATHER",Vector3(0,3,-7.31),62,CREAM)
+	studio_headline = Toon.label(studio,"TODAY: 100% WEATHER",Vector3(0,3,-7.31),62,CREAM)
 	for side in [-1,1]:
 		Toon.cylinder(studio,.18,2.1,Vector3(side*4,1,3),INK)
 		Toon.box(studio,Vector3(1.44,1.04,1.74),Vector3(side*4,2.51,3),INK)
@@ -925,7 +927,10 @@ func _animate_projects(delta: float) -> void:
 		_garbage[i].visible = age < 1
 
 func _process(delta: float) -> void:
-	_clock += delta
+	if story_time < 0.0:
+		_clock += delta
+	else:
+		_clock = story_time
 	_animate_projects(delta)
 	_wheel.rotation.z = _clock*.33
 	for pod in _baskets:
@@ -952,3 +957,22 @@ func _process(delta: float) -> void:
 		_salmon[i].position.x = -6+leap*12
 		_salmon[i].position.y = sin(PI*leap)*4-1.53
 		_salmon[i].rotation.z = 1.15-2.3*leap
+
+func rider_phase(index: int) -> float:
+	return fposmod(_clock + index * RIDER_CYCLE / maxf(1.0, _riders.size()), RIDER_CYCLE)
+
+func airborne_riders() -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	for i in range(_riders.size()):
+		var phase_time := rider_phase(i)
+		if phase_time > 13.8 and phase_time < 14.65:
+			var local := _ride_stairs(i)
+			result.append(sites.steps.to_global(local))
+	result.sort_custom(func(a: Vector3, b: Vector3): return a.y > b.y)
+	return result
+
+func toast_strength() -> float:
+	return sin(_clock * 0.9)
+
+func toast_point() -> Vector3:
+	return _toast.global_position + Vector3.UP * 2.0

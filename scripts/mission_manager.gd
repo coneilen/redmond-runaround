@@ -13,7 +13,10 @@ const MISSIONS := [
 	{"title": "OVERLAKE OVERDRIVE", "giver": "STADIUM", "duration": 100.0, "reward": 12, "intro": "Seven raccoon cards unlocked the bonus race! Beat Camilo's rally rival around Overlake. Follow the gold gates and don't let the rival finish first."},
 	{"title": "MALWARE MALLFUNCTION", "giver": "Andrew", "duration": 95.0, "reward": 10, "intro": "Andrew has Hansel in a budget meeting! Bump all six ad kiosks around Overlake with your car before the boss gets back."},
 	{"title": "FARE GAME", "giver": "Theo", "duration": 145.0, "reward": 12, "intro": "Andrew found a loophole! Run the school bus for free before Hansel starts charging by the stop. Hold the brake inside each gold ring."},
-	{"title": "MOON WITH A VIEW", "giver": "Andrew", "duration": 185.0, "reward": 15, "intro": "Hansel wants his face on the moon. Andrew slipped you the controls. Visit all three dishes in any order, then cancel the broadcast on foot at the stadium."}
+	{"title": "MOON WITH A VIEW", "giver": "Andrew", "duration": 185.0, "reward": 15, "intro": "Hansel wants his face on the moon. Andrew slipped you the controls. Visit all three dishes in any order, then cancel the broadcast on foot at the stadium."},
+	{"title": "EXHIBIT A", "giver": "Chau", "duration": 360.0, "reward": 8, "intro": "Chau needs proof of the missing floor. Photograph a rider mid-bounce, the lens toasting the tower, and Hansel's sign with a rider behind it."},
+	{"title": "PAPER TRAIL", "giver": "David", "duration": 360.0, "reward": 12, "intro": "A raccoon received the only refund. Follow the paperwork from Marigold's enclosure to a public hearing."},
+	{"title": "LIVE FROM FLOOR 404", "giver": "Zeke", "duration": 420.0, "reward": 20, "intro": "The hearing needs a driver and a mixer. Take Theo's loaner bus, then put the hearing on air or demonstrate the next floor in public."}
 ]
 
 const BUS_STOPS := [
@@ -31,6 +34,8 @@ var completed: Array = []
 var objectives: Array[MissionObjective] = []
 var rival: TrafficCar
 var moon_ad: Node3D
+var episode: GoingUpEpisode
+var timer_hold := false
 var checkpoint_route: Array[Vector3] = [
 	Vector3(-65, 0.2, 50), Vector3(-18, 0.2, 50), Vector3(0, 0.2, 28),
 	Vector3(0, 0.2, 0), Vector3(-45, 0.2, 0), Vector3(-80, 0.2, 30),
@@ -51,14 +56,24 @@ func _init() -> void:
 	completed.resize(MISSIONS.size())
 	completed.fill(false)
 
+func setup_episode(game: Node) -> void:
+	episode = GoingUpEpisode.new()
+	episode.setup(game)
+	add_child(episode)
+
 func can_start(id: int) -> bool:
+	if id >= 7:
+		return is_instance_valid(episode) and episode.can_start(id)
 	return active_id == -1 and id >= 0 and id < MISSIONS.size() and (id < 5 or completed[id-1])
 
 func _process(delta: float) -> void:
-	if active_id < 0:
+	if active_id < 0 or timer_hold:
 		return
 	time_left -= delta
 	if time_left <= 0.0:
+		if active_id >= 7 and is_instance_valid(episode):
+			episode._fail("Time's up! Talk to the mission giver to try again.")
+			return
 		var title: String = MISSIONS[active_id].title
 		clear_objectives()
 		active_id = -1
@@ -97,6 +112,8 @@ func start_mission(mission_id: int) -> void:
 			_project_moon_ad()
 			for pos in DISHES:
 				_spawn("dish", pos, "REDIRECT DISH")
+	if mission_id >= 7:
+		episode.begin(mission_id)
 	changed.emit()
 
 func _project_moon_ad() -> void:
@@ -159,6 +176,10 @@ func _on_rival_finished() -> void:
 
 func _on_objective_entered(objective: MissionObjective, body: Node3D) -> void:
 	if active_id < 0 or not is_instance_valid(objective) or objective.consumed or not objectives.has(objective):
+		return
+	if active_id >= 7:
+		episode.on_objective(objective, body)
+		changed.emit()
 		return
 	match active_id:
 		0:
@@ -249,6 +270,21 @@ func finish_mission() -> void:
 	completed_mission.emit(finished_id, reward)
 	changed.emit()
 
+func finish_episode(id: int, reward: int) -> void:
+	if id < 7:
+		return
+	completed[id] = true
+	clear_objectives()
+	active_id = -1
+	var epilogues := {
+		7: "Chau has the evidence. David at the lake pier knows where the only refund went.",
+		8: "The paperwork is ready. Zeke at The Cache Bar needs a driver for the public hearing.",
+		9: "The Department of Going Up is complete. Read the mart bulletin and watch the raccoon's new appointment. Hansel's next scheme involves the weather."
+	}
+	announcement.emit("EPISODE JOB COMPLETE  +%d CUPS" % reward, epilogues.get(id, MissionManager.MISSIONS[id].title))
+	completed_mission.emit(id, reward)
+	changed.emit()
+
 func clear_objectives() -> void:
 	if is_instance_valid(moon_ad):
 		moon_ad.hide()
@@ -263,7 +299,11 @@ func clear_objectives() -> void:
 		rival.hide()
 
 func current_objective() -> String:
+	if active_id >= 7:
+		return episode.objective_text()
 	if active_id < 0:
+		if is_instance_valid(episode) and episode.completed_jobs.size() > 0:
+			return episode.hint()
 		if completed[5] and not completed[6]:
 			return "Moon With a View • Andrew at Cloud Nine Mall"
 		if completed[4] and not completed[5]:
@@ -291,4 +331,6 @@ func target_positions() -> Array[Vector3]:
 	for objective in objectives:
 		if is_instance_valid(objective) and not objective.consumed:
 			result.append(objective.global_position)
+	if is_instance_valid(episode):
+		result.append_array(episode.targets())
 	return result
