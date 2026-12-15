@@ -21,6 +21,49 @@ func _choose_chapter(game, giver: String, chapter: int) -> void:
 	check(false, "%s did not offer chapter %d" % [giver, chapter])
 	game.dialogue.close()
 
+func _check_crowd(game) -> void:
+	var crowd: TownCrowd = game.crowd
+	var districts := [0,0]
+	var clear_roads := true
+	var clear_stops := true
+	var clear_cast := true
+	var moving := 0
+	for p in crowd.people:
+		districts[int(p.origin.x > 120)] += 1
+		if p.speed > 0:
+			moving += 1
+		# Sample both lanes and both turns around every block.
+		var samples := 64 if p.speed > 0 else 1
+		for i in range(samples):
+			p.sample(i * 2.0 * (p.length+TownCrowd.TURN) / samples / maxf(.01,p.speed))
+			for road in game.world.road_rects:
+				if road.grow(.35).has_point(p.point):
+					clear_roads = false
+			for stop in MissionManager.BUS_STOPS:
+				if p.point.distance_squared_to(Vector2(stop[1].x,stop[1].z)) < 4.7*4.7:
+					clear_stops = false
+			for npc in game.world.npcs.values():
+				if p.point.distance_squared_to(Vector2(npc.position.x,npc.position.z)) < 2.25:
+					clear_cast = false
+	check(districts[0] >= 125 and districts[1] >= 80 and moving >= 150, "Both districts should have busy pedestrian routes")
+	check(clear_roads and clear_stops and clear_cast, "Ambient routes must leave lanes, bus stops and named characters clear")
+	check(crowd.find_children("*", "CollisionObject3D", true, false).is_empty(), "Extras should not block movement or trigger missions")
+	var original: Vector3 = game.player.position
+	var p := crowd.people[0]
+	p.sample(crowd._clock)
+	var before := p.point
+	var approach := p.point + p.facing*2.5
+	game.player.position = Vector3(approach.x,0.2,approach.y)
+	p.next_wave = 0
+	crowd._process(.15)
+	check(p.point != before and p.wave > crowd._clock, "A passing resident should wave at Colin and keep walking")
+	game.player.position = original
+	var visible_count := 0
+	for batch in crowd.batches:
+		visible_count += batch.visible_instance_count
+	check(visible_count > 0 and visible_count < crowd.people.size(), "Crowds should only draw residents within view range")
+	check(game.world.npcs.size() == 19 and not game.dialogue.active and game.missions.active_id == -1, "A wave must not add dialogue targets or start a job")
+
 func _run() -> void:
 	# Headless windows default to a tiny dummy surface. Use the shipping aspect ratio.
 	root.size = Vector2i(1280, 800)
@@ -34,6 +77,7 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 	check(game.intro != null and game.intro.active, "The cinematic intro should play on launch")
+	check(not game.crowd.visible, "The film set should be clear of ambient pedestrians")
 	var film: IntroDirector = game.intro
 	var first_stage_id := film.stage.get_instance_id()
 	check(absf(film.music.stream.get_length() - IntroDirector.INTRO_DURATION) < 0.03, "The score should last for the entire edit")
@@ -104,6 +148,7 @@ func _run() -> void:
 	check(game.bonus_cards.size() == 7, "Seven hidden raccoon cards should be available")
 	check(game.world.interactables.size() >= 14, "Redmond and Overlake objects should be interactive")
 	game.start_game()
+	_check_crowd(game)
 	check(not game.missions.can_start(5) and not game.missions.can_start(6), "Andrew's first job should precede both new chapters")
 	check(game.player.controls_enabled, "Starting should enable on-foot controls")
 
@@ -122,9 +167,11 @@ func _run() -> void:
 		check(game.chase_camera.camera.current and speaker.tag.visible and game.player.visible and game.car.visible and game.hud.root.visible, "Closing the portrait should restore the gameplay camera and cast")
 		check(not paused, "Closing conversation should resume play")
 	game.open_character_dialogue("Hansel")
+	check(not game.crowd.visible, "Passersby should stay out of character close-ups")
 	game._on_dialogue_option(game.dialogue.current_options[0])
 	check("Andrew" in game.dialogue.body_label.text and game.missions.active_id == -1, "Hansel should point to his aide without starting a mission")
 	game.dialogue.close()
+	check(game.crowd.visible, "Closing a portrait should bring the crowd back")
 	for interaction_id in game.world.interactables:
 		game.open_world_dialogue(interaction_id)
 		check(game.dialogue.active and game.dialogue.current_options.size() >= 2, "%s should have an interactive dialogue" % interaction_id)

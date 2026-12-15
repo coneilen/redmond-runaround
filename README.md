@@ -8,7 +8,7 @@ This is an early playable vertical slice, not a recreation of any existing game'
 
 ![Colin outside Byte Size Mart in cartoon Redmond](docs/gameplay.png)
 
-The **0.5.0** source build adds six new neighbors, the whole cast in the opening, more traffic, a driveable school bus and two new chapters in Hansel's story. Screenshots here show the source build.
+The **0.6.0** source build adds 241 background residents. Look for floating name tags to find the main cast among the walkers, joggers, shopping groups and cheering fans. Screenshots here show the source build.
 
 ## Play
 
@@ -45,7 +45,7 @@ Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button. 
 
 ![The school raccoon flips through a rolling donut](docs/donut-stunt.png)
 
-Every character offers dialogue choices, local jokes, mission directions, and playable control tutorials. Errands start only after you choose them. Town objects also offer choices and real effects, including espresso speed boosts, car repainting, a school bell, a raccoon, and a skippable pier stone.
+Every named neighbor offers dialogue choices, local jokes, mission directions, and playable control tutorials. Passersby may turn and wave, but never prompt for input or start a mission. Errands start only after you choose them. Town objects also offer choices and real effects, including espresso speed boosts, car repainting, a school bell, a raccoon, and a skippable pier stone.
 
 ![A multi-choice conversation with Eirini](docs/dialogue.png)
 
@@ -135,7 +135,7 @@ godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/smoke_test.gd
 ```
 
-The smoke test performs 273 checks across the intro, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, traffic, driving direction, bus stops, every mission, rival creation, unlocks, rewards, save compatibility and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
+The smoke test performs 282 checks across the intro, crowds, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, traffic, driving direction, bus stops, every mission, rival creation, unlocks, rewards, save compatibility and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
 
 Capture the rendered source game directly to `build/` on a Mac with a display:
 

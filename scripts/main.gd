@@ -15,6 +15,7 @@ var dialogue_context: Dictionary = {}
 var world_flags: Array = []
 var car_color := "e75b56"
 var traffic: Array[TrafficCar] = []
+var crowd := preload("res://scripts/town_crowd.gd").new()
 var pickups: Array[TownPickup] = []
 var in_car := false
 var started := false
@@ -89,6 +90,9 @@ func _ready() -> void:
 	add_child(dialogue)
 
 	_spawn_traffic()
+	crowd.name = "BackgroundResidents"
+	add_child(crowd)
+	crowd.build(player, car, missions)
 	_spawn_pickups()
 	_spawn_bonus_cards()
 	_setup_audio()
@@ -97,7 +101,7 @@ func _ready() -> void:
 		missions.completed[i] = bool(_loaded_completed[i]) if i < _loaded_completed.size() else false
 	player.controls_enabled = false
 	car.controls_enabled = false
-	_on_announcement("WELCOME TO REDMOND", "Talk to Eirini at Byte Size Mart and choose an errand. Every character can explain the controls!")
+	_on_announcement("WELCOME TO REDMOND", "Talk to Eirini at Byte Size Mart and choose an errand. Look for name tags to find people you can talk to!")
 	if intro_enabled:
 		hud.root.hide()
 		intro = IntroDirector.new()
@@ -242,6 +246,7 @@ func _on_intro_finished() -> void:
 func replay_intro() -> void:
 	if is_instance_valid(intro) and intro.active:
 		return
+	crowd.hide()
 	started = false
 	hud.started = false
 	get_tree().paused = false
@@ -257,6 +262,7 @@ func replay_intro() -> void:
 
 func start_game() -> void:
 	started = true
+	crowd.show()
 	hud.set_started()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	player.controls_enabled = not in_car
@@ -391,6 +397,7 @@ func _process(_delta: float) -> void:
 	hud.minimap.targets = missions.target_positions()
 
 func open_character_dialogue(person_name: String) -> void:
+	crowd.hide()
 	var speaker: CartoonCharacter = world.npcs[person_name]
 	for npc in world.npcs.values():
 		npc.tag.hide()
@@ -573,6 +580,7 @@ func _select_vehicle(vehicle_id: String) -> void:
 
 func _on_dialogue_closed() -> void:
 	if portrait_camera.current:
+		crowd.visible = started
 		for vehicle in traffic:
 			vehicle.show()
 		for npc in world.npcs.values():

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 — A busier town
+
+- Added 241 unnamed residents roaming footpaths, jogging, chatting and cheering in Redmond and Overlake. They glance and wave at Colin without entering conversations or triggering objectives.
+- Batched the crowd into 32 shared looks and animated their limbs on the GPU. Residents stay out of cinematic and portrait shots.
+- Added route, interaction isolation and visibility checks. The smoke suite now runs 282 checks.
+
 ## 0.5.0 — The whole town
 
 - Added Chaitanya, Chau, David, John, Lin and Theo. Updated Camilo and Omotola and gave all 20 characters individual faces and proportions, animated cameos and a group photo.

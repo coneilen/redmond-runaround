@@ -44,6 +44,7 @@ func capture() -> void:
 	if "--phone" in OS.get_cmdline_user_args():
 		game.open_world_dialogue("phone_overlake")
 	if "--colin" in OS.get_cmdline_user_args():
+		game.crowd.hide()
 		game.hud.root.hide()
 		game.portrait_camera.current = true
 		game.portrait_camera.global_position = game.player.global_position + Vector3(0,1.86,-4.67)
