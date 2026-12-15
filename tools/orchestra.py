@@ -35,10 +35,15 @@ SECTIONS = {
     'clarinet_long': ('Woodwinds/Clarinet/susLong', 58, 86, 3, .09),
     'oboe': ('Woodwinds/Oboe/Stacc', 62, 82, 3, -.24),
     'flute': ('Woodwinds/Flute/stac', 69, 96, 3, -.21),
+    'flute_long': ('Woodwinds/Flute/susvib', 69, 91, 1, -.21),
     'piccolo': ('Woodwinds/Piccolo/Stac', 82, 103, 1, -.39),
     'bassoon': ('Woodwinds/Bassoon/stac', 41, 67, 2, .31),
     'violins': ('Strings/Violin Section/Spic', 57, 86, 2, -.61),
     'bow': ('Strings/Violin Section/susVib', 62, 86, 2, -.58),
+    'viola_bow': ('Strings/Viola Section/susvib', 52, 72, 2, -.07),
+    'cello_bow': ('Strings/Cello Section/susvib', 36, 60, 2, .45),
+    'violin_pizz': ('Strings/Violin Section/Pizz', 57, 81, 2, -.54),
+    'viola_pizz': ('Strings/Viola Section/pizz', 48, 72, 2, -.11),
     'tremolo': ('Strings/Violin Section/Trem', 62, 86, 2, -.49),
     'violas': ('Strings/Viola Section/spic', 48, 76, 2, -.06),
     'celli': ('Strings/Cello Section/spic', 36, 64, 2, .53),
@@ -171,10 +176,13 @@ class Orchestra:
         delay = self.rng.normal(0, .006) if at else 0
         if instrument in ('violins', 'violas', 'celli', 'horn_long', 'trumpet_long', 'bone_long'):
             delay -= .031
-        elif instrument in ('bow', 'tremolo'):
+        elif instrument in ('bow', 'viola_bow', 'cello_bow', 'tremolo'):
             delay -= .085
         start = max(0, round((at*self.beat + delay)*RATE))
         release = min(.18, beats*self.beat*.42)
+        if instrument in ('bow', 'viola_bow', 'cello_bow'):
+            # Overlap the next bow's soft attack, including the early entry.
+            release = .33
         length = min(len(audio), int((beats*self.beat + release)*RATE), len(self.mix)-start)
         if length <= 0:
             return

@@ -37,7 +37,7 @@ Slow down before exiting the car. If you get stuck, use **Recover**. Progress is
 
 ## Opening and conversations
 
-The game opens with **The Great Donut Getaway**, a 44-second cartoon short. Byte Size Mart loses its rooftop sign, Zeke loses control of his coffee, and Colin somehow ends up chasing his own car. The original theme, **Quirky Cartoon Romp**, uses recorded orchestral samples, from the opening horn fanfare to the trombone slide as the donut lands.
+The game opens with **The Great Donut Getaway**, a 44-second cartoon short. Byte Size Mart loses its rooftop sign, Zeke loses control of his coffee, and Colin somehow ends up chasing his own car. The original theme, **Quirky Cartoon Romp**, sets a horn and woodwind melody over plucked strings, with recorded orchestral performances ranging from the opening fanfare to the trombone slide as the donut lands.
 
 Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button. The title screen also has **Replay the Town Tour** if you missed it.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3 — Smoother orchestral phrasing
+
+- Gave Quirky Cartoon Romp a steadier pizzicato pulse and longer horn and woodwind phrases. Bowed violins, violas and cellos carry the harmony across cuts.
+- Simplified competing runs in the chase and reserved the biggest brass accents for the visual punchlines. The 44-second opening keeps its original timing.
+
 ## 0.4.2 — Orchestral opening
 
 - Reorchestrated Quirky Cartoon Romp with recorded brass, woodwinds, string sections, harp, mallets and orchestral percussion from VSCO 2 Community Edition.
