@@ -5,7 +5,11 @@ signal caught_driver
 signal driver_escaped
 
 var target: ArcadeCar
-var pursuing := false
+var pursuing := false:
+	set(value):
+		pursuing = value
+		collision_layer = 4 if value else 0
+		collision_mask = (1 | 2 | 4) if value else 0
 var close_time := 0.0
 var escape_time := 0.0
 var flash_clock := 0.0
@@ -13,8 +17,8 @@ var red_light: MeshInstance3D
 var blue_light: MeshInstance3D
 
 func _ready() -> void:
-	collision_layer = 4
-	collision_mask = 1 | 2 | 4
+	# A hidden patrol car must not leave a solid obstacle at its last stop.
+	pursuing = false
 	Toon.collision_box(self, Vector3(2.0, 1.25, 4.0), Vector3(0, 0.65, 0))
 	CarVisual.build(self, Color("f0eee1"), "patrol")
 	var body := get_node("Coachwork") as Node3D

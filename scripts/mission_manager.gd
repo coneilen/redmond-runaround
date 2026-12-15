@@ -164,6 +164,8 @@ func _start_rival() -> void:
 	rival.position = bonus_route[0] + Vector3(3, 0, 0)
 	rival.route_index = 1
 	rival.active = true
+	rival.collision_layer = 4
+	rival.collision_mask = 1 | 2 | 4
 	rival.show()
 
 func _on_rival_finished() -> void:
@@ -296,6 +298,8 @@ func clear_objectives() -> void:
 	objectives.clear()
 	if is_instance_valid(rival):
 		rival.active = false
+		rival.collision_layer = 0
+		rival.collision_mask = 0
 		rival.hide()
 
 func current_objective() -> String:

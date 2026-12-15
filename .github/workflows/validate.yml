@@ -23,3 +23,5 @@ jobs:
         run: ./godot --headless --path . --script res://tests/smoke_test.gd
       - name: Run episode story test
         run: ./godot --headless --path . --script res://tests/episode_test.gd
+      - name: Run traffic simulation
+        run: ./godot --headless --path . --fixed-fps 60 --script res://tests/traffic_test.gd

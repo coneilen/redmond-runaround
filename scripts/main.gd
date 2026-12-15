@@ -167,7 +167,8 @@ func _spawn_traffic() -> void:
 	_dispatch([Vector2(3,3), Vector2(77,3), Vector2(77,47), Vector2(3,47)], ["rally", "traffic", "cruiser"])
 	_dispatch([Vector2(135,53), Vector2(201,53), Vector2(201,134), Vector2(135,134)], ["van", "taxi", "traffic", "cruiser"])
 	_dispatch([Vector2(-157,-222), Vector2(157,-222), Vector2(157,-148), Vector2(-157,-148)], ["cruiser", "taxi", "van", "traffic"])
-	_dispatch([Vector2(-77,134), Vector2(-157,134), Vector2(-157,-52), Vector2(-77,-52)], ["traffic", "van", "taxi"])
+	# Merge with downtown southbound. The -77 lane runs north past the mart.
+	_dispatch([Vector2(-83,134), Vector2(-157,134), Vector2(-157,-52), Vector2(-83,-52)], ["traffic", "van", "taxi"])
 	_dispatch([Vector2(163,-222), Vector2(257,-222), Vector2(257,-148), Vector2(163,-148)], ["rally", "traffic"])
 
 func _dispatch(points: Array[Vector2], models: Array[String]) -> void:

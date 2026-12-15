@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2 — Traffic flow and recovery
+
+- Corrected the west-side route that sent drivers into oncoming traffic. Drivers now yield at crossings, leave space to merge and check for obstacles beyond turns.
+- Drivers can back up when clear, pass a blockage and return to their lane. Inactive patrol cars and race rivals no longer block the road.
+- Added a 24-vehicle traffic regression test covering a blocked junction, a pedestrian in the road and the school bus stop.
+- Added Resume, Restart and Exit Game to the Escape menu.
+
 ## 0.8.1 — Episode art and interface
 
 - Added a department seal, framed fee notice, community bulletin board, executive raccoon outfit, sealed envelope and a distinctive 404 roof sign for the Shredder Express.
