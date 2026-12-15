@@ -64,6 +64,7 @@ func build(player: ToonPlayer, car: ArcadeCar, missions: MissionManager) -> void
 	_rng.seed = 87219
 	_build_paths()
 	_build_gatherings()
+	_outer_blocks()
 	_counts.resize(LOOKS)
 	for person in people:
 		_counts[person.look] += 1
@@ -193,6 +194,35 @@ func _build_gatherings() -> void:
 	_pair(177,153)
 	for x in [148,150,152,158,160,173,175,184,186,188]:
 		_resident(Vector2(x,97.9), Vector2.UP, GROUND, Activity.CHEER)
+
+func _outer_blocks() -> void:
+	# The new outer streets have long blocks with gaps at cross streets.
+	for z in [-233.4,-216.6,-153.4,-136.6]:
+		_path(Vector2(-146,z),Vector2(-107,z),4)
+		_path(Vector2(-86,z),Vector2(-13,z),6)
+		_path(Vector2(14,z),Vector2(81,z),6)
+		_path(Vector2(99,z),Vector2(143,z),4)
+		_path(Vector2(178,z),Vector2(243,z),6)
+	for z in [128.6,145.4]:
+		_path(Vector2(-145,z),Vector2(-92,z),7)
+		_path(Vector2(-68,z),Vector2(-12,z),7)
+		_path(Vector2(13,z),Vector2(112,z),10)
+	for x in [-168.4,251.6]:
+		_path(Vector2(x,-125),Vector2(x,-70),4)
+		_path(Vector2(x,-38),Vector2(x,33),6)
+		_path(Vector2(x,65),Vector2(x,118),5)
+	_path(Vector2(8.38,-127),Vector2(8.38,-68),6)
+	_path(Vector2(-8.38,70),Vector2(-8.38,118),5)
+	_pair(182,-169)
+	_pair(211,-171)
+	_pair(223,-157)
+	_pair(54,-164)
+	_pair(33,-164)
+	_pair(-14,123)
+	_pair(-74,153)
+	_pair(51,151)
+	_pair(-149,22)
+	_pair(-148,34)
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():

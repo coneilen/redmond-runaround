@@ -57,6 +57,9 @@ func _ready() -> void:
 	chase_camera.set_target(player, false)
 	chase_camera.global_position = player.global_position + Vector3.UP * 2
 	player.camera_rig = chase_camera
+	world.wildlife.focus = player
+	world.sights.walker = player
+	world.sights.arrived.connect(_on_train_arrived)
 
 	missions = MissionManager.new()
 	missions.name = "Missions"
@@ -78,6 +81,7 @@ func _ready() -> void:
 	hud.intro_requested.connect(replay_intro)
 	hud.pause_requested.connect(pause_game)
 	hud.resume_requested.connect(resume_game)
+	hud.guide_requested.connect(open_guide)
 	hud.minimap.roads = world.road_rects
 
 	dialogue = DialogueBox.new()
@@ -93,6 +97,7 @@ func _ready() -> void:
 	crowd.name = "BackgroundResidents"
 	add_child(crowd)
 	crowd.build(player, car, missions)
+	world.sights.fill_escalator(crowd)
 	_spawn_pickups()
 	_spawn_bonus_cards()
 	_setup_audio()
@@ -157,6 +162,9 @@ func _spawn_traffic() -> void:
 	_dispatch([Vector2(-77,-52), Vector2(-3,-52), Vector2(-3,-2.8), Vector2(-20,-2.8), Vector2(-56,-2.8), Vector2(-77,-2.8)], ["taxi", "van", "traffic"])
 	_dispatch([Vector2(3,3), Vector2(77,3), Vector2(77,47), Vector2(3,47)], ["rally", "traffic", "cruiser"])
 	_dispatch([Vector2(135,53), Vector2(201,53), Vector2(201,134), Vector2(135,134)], ["van", "taxi", "traffic", "cruiser"])
+	_dispatch([Vector2(-157,-222), Vector2(157,-222), Vector2(157,-148), Vector2(-157,-148)], ["cruiser", "taxi", "van", "traffic"])
+	_dispatch([Vector2(-77,134), Vector2(-157,134), Vector2(-157,-52), Vector2(-77,-52)], ["traffic", "van", "taxi"])
+	_dispatch([Vector2(163,-222), Vector2(257,-222), Vector2(257,-148), Vector2(163,-148)], ["rally", "traffic"])
 
 func _dispatch(points: Array[Vector2], models: Array[String]) -> void:
 	var road: Array[Vector3] = []
@@ -269,6 +277,15 @@ func start_game() -> void:
 	car.controls_enabled = in_car
 	chase_camera.input_enabled = true
 
+func open_guide() -> void:
+	if not started or get_tree().paused:
+		return
+	get_tree().paused = true
+	chase_camera.input_enabled = false
+	hud.game_layer.hide()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.directory.open(hud.minimap,hud.pin)
+
 func pause_game() -> void:
 	if not started:
 		return
@@ -286,8 +303,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not started or get_tree().paused or (is_instance_valid(intro) and intro.active):
 		return
 	if event.is_action_pressed("interact"):
+		if world.sights.riding:
+			return
 		if in_car:
 			_exit_car()
+		elif world.sights.station_at(player.position) >= 0:
+			chase_camera.input_enabled = false
+			world.sights.board(player)
 		else:
 			var target := _nearest_interaction_target()
 			match target.get("kind", ""):
@@ -299,7 +321,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_play_sound("talk")
 				"car":
 					_enter_car()
-	elif event.is_action_pressed("recover"):
+	elif event.is_action_pressed("recover") and not world.sights.riding:
 		if in_car:
 			car.reset_car()
 		else:
@@ -313,6 +335,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_F11:
 		var mode := DisplayServer.window_get_mode()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _on_train_arrived() -> void:
+	chase_camera.camera.current = true
+	chase_camera.input_enabled = true
+	chase_camera.global_position = player.global_position + Vector3.UP*1.9
+	chase_camera.yaw = PI
+	chase_camera.pitch = -.17
 
 func _enter_car() -> void:
 	in_car = true
@@ -377,8 +406,12 @@ func _process(_delta: float) -> void:
 		return
 	var prompt := ""
 	if started and not get_tree().paused:
-		if in_car:
+		if world.sights.riding:
+			prompt = "ONE-LINE  •  Next stop in a few seconds"
+		elif in_car:
 			prompt = "[E] Exit car" if car.linear_velocity.length() < 7.0 else "Slow down to exit"
+		elif world.sights.station_at(player.position) >= 0:
+			prompt = "[E] Ride the One-Line to the next station"
 		else:
 			var target := _nearest_interaction_target()
 			match target.get("kind", ""):
@@ -726,6 +759,8 @@ func _setup_input() -> void:
 	_bind_keys("horn", [KEY_H])
 	_bind_keys("mute", [KEY_M])
 	_bind_keys("pause", [KEY_ESCAPE])
+	_bind_keys("guide", [KEY_TAB])
+	_bind_button("guide", JOY_BUTTON_BACK)
 	_bind_button("jump", JOY_BUTTON_A)
 	_bind_button("handbrake", JOY_BUTTON_A)
 	_bind_button("sprint", JOY_BUTTON_RIGHT_SHOULDER)

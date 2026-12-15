@@ -38,6 +38,14 @@ The minimap covers both districts and marks Cloud Nine Mall and Overlake Overdri
 - Dialogue choices teach controls, point toward missions, provide local jokes, and allow replay instead of starting errands without confirmation.
 - Every discovery and purchase saves locally; there is no telemetry or online account.
 
+## Outer districts and ambient life
+
+The pocket guide (Tab / Back) pauses gameplay and separates optional cyan sightseeing pins from gold mission objectives. Pins indicate the approach to a place, not a driving route. Places are original Redmond jokes: a school hamster powers the P.E. department, a giant reading lens toasts an ice-pop-stick office tower, and an escalator to open air returns its riders to a bouncy pastry. The fire, flying rubbish and animal antics are non-damaging scenery.
+
+The working One-Line runs between three elevated stations. Walk up a ramp and use the interaction key to ride to the next stop. The Solar Express prototype nearby is stranded. The Ferris wheel and carousel are animated scenery, not boardable rides.
+
+Only the named cast offers character dialogue, jobs or story progression. Background people use a separate multimesh renderer and do not have interaction targets. Animal models blink, move and react to a nearby player. The original school raccoon interaction remains available.
+
 ## Hansel's schemes and the bus route
 
 Andrew first helps Colin close Hansel's ad kiosks, then tips off Theo about a way to keep school rides free. Accept **Fare Game** from Theo to get behind the wheel. At Ridge School, The Cache Bar, the pier and Cloud Nine Mall, keep the bus inside the ring below 1.25 m/s for 0.75 seconds. Driving straight through a stop does not count. The bus remains available at phone booths.

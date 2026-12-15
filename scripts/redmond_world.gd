@@ -13,7 +13,15 @@ const ROAD_RECTS := [
 	Rect2(125, 80, 87, 14),
 	Rect2(125, 130, 87, 14),
 	Rect2(125, 43, 14, 101),
-	Rect2(197, 43, 14, 101)
+	Rect2(197, 43, 14, 101),
+	# Northern civic loop, west bypass, South Market and east ridge.
+	Rect2(-167,-232,434,14), Rect2(-167,-152,434,14),
+	Rect2(-167,-232,14,376), Rect2(-7,-232,14,177),
+	Rect2(153,-232,14,94), Rect2(253,-232,14,376),
+	Rect2(-167,-62,80,14), Rect2(-167,130,292,14),
+	Rect2(-7,57,14,80), Rect2(-87,57,14,80), Rect2(212,130,55,14),
+	Rect2(212,43,55,14), Rect2(253,-62,70,14),
+	Rect2(253,-152,70,14), Rect2(309,-152,14,104)
 ]
 
 var npcs: Dictionary = {}
@@ -28,6 +36,8 @@ var raccoon_excited := 0.0
 var skipping_stone: MeshInstance3D
 var stone_origin := Vector3.ZERO
 var stone_time := 0.0
+var sights := preload("res://scripts/redmond_sights.gd").new()
+var wildlife := preload("res://scripts/wildlife.gd").new()
 
 func build() -> void:
 	rng.seed = 45105
@@ -43,9 +53,13 @@ func build() -> void:
 	_build_street_props()
 	_build_cast()
 	_build_interactions()
+	add_child(sights)
+	sights.build(self)
+	add_child(wildlife)
+	wildlife.build()
 
 func _build_ground() -> void:
-	Toon.solid_box(self, Vector3(500, 1, 400), Vector3(40, -0.55, 40), Color("74c75b"))
+	Toon.solid_box(self, Vector3(700, 1, 600), Vector3(67, -0.55, -57), Color("74c75b"))
 	Toon.box(self, Vector3(290, 0.15, 65), Vector3(0, -0.1, -113), Color("699d63"))
 
 func _build_roads() -> void:
@@ -60,6 +74,9 @@ func _build_roads() -> void:
 		add_child(strip)
 		strip.position = Vector3(rect.get_center().x,0,rect.get_center().y)
 		strip.rotation.y = 0.0 if horizontal else -PI/2
+		if rect.position.x < -100 or rect.position.y < -100 or rect.position.x > 211 or rect.position.y == 57:
+			for i in range(7,int(stretch)-3,10):
+				Toon.box(strip, Vector3(4.6,.022,.18), Vector3(i-stretch/2,.15,0), Color("ffdc55"))
 		for side in [-1,1]:
 			Toon.box(strip,Vector3(stretch,0.045,0.34),Vector3(0,0.106,side*7.17),Color("fff1ce"))
 			for i in range(0,int(stretch),4):
@@ -217,7 +234,8 @@ func _open_store(node_name: String, pos: Vector3, footprint: Vector2, yaw: float
 	Toon.box(root, Vector3(width, 0.6, 0.65), Vector3(0, 5.3, depth / 2 + 0.15), trim)
 	Toon.box(root, Vector3(width, 0.12, depth), Vector3(0, 0.13, 0), Color("e3d7b8"))
 	var sign_colors := {"ByteSizeMart":"c12e51","CacheBar":"156d79","CloudNineMall":"723e97","RedmondRidgeSchool":"385775"}
-	_marquee(root,title,subtitle,Vector3(0,8.35,depth/2+0.58),Color(sign_colors[node_name]))
+	var tone := Color(sign_colors[node_name]) if sign_colors.has(node_name) else trim.darkened(.28)
+	_marquee(root,title,subtitle,Vector3(0,8.35,depth/2+0.58),tone)
 	if width > 40:
 		for x in [-0.39,0.39]:
 			Toon.box(root,Vector3(0.78,7,0.69),Vector3(x*width,3.5,depth/2+0.28),trim)
@@ -325,7 +343,7 @@ func _build_overlake() -> void:
 	Toon.label(mall, "OVERLAKE: NOW WITH 20% MORE PARKING", Vector3(0, 6.5, 11.55), 27, Color("73d9ca"))
 	for x in [-12.0, 0.0, 12.0]:
 		Toon.solid_box(mall, Vector3(7, 2.5, 2), Vector3(x, 1.25, -5), Color("d79c71"))
-		Toon.label(mall, ["COMICS", "PRETZELS", "PHONES"][int((x + 12) / 12)], Vector3(x, 3.5, -6.1), 34, Color("fff0b5"))
+		Toon.label(mall, ["SECOND HANDS", "PRETZELS", "PHONES"][int((x + 12) / 12)], Vector3(x, 3.5, -3.9), 34, Color("fff0b5"))
 	_building(Vector3(168, 0, 112), Vector3(44, 10, 26), Color("d47767"), Color("f0d38c"), "OVERLAKE OVERDRIVE", "HOME OF THE ALMOST CHAMPIONS", PI)
 	for x in [145.0, 191.0]:
 		Toon.box(self, Vector3(5, 5, 0.25), Vector3(x, 7, 98.7), Color("edf3e8"))
@@ -385,10 +403,13 @@ func _build_street_props() -> void:
 	for p in [Vector3(143,0,32),Vector3(192,0,34),Vector3(188,0,65),Vector3(147,0,67),Vector3(217,0,62),Vector3(218,0,126),Vector3(-26,0,-14),Vector3(-59,0,-73),Vector3(-19,0,-71)]:
 		_maple(p,0.89,Color("57bd45"))
 	for i in range(32):
-		_tree(Vector3(-140+i*11,0,rng.randf_range(-134,-113)),rng.randf_range(1.05,1.82))
-		_tree(Vector3(-132+i*11,0,rng.randf_range(181,199)),rng.randf_range(1.1,2.1))
+		var x := -140+i*11
+		if abs(x)>11 and abs(x+128)>7 and abs(x-40)>7 and abs(x-104)>19 and (x<178 or x>242):
+			_tree(Vector3(x,0,rng.randf_range(-125,-113)),rng.randf_range(1.05,1.82))
+		_tree(Vector3(-132+i*11,0,rng.randf_range(198,214)),rng.randf_range(1.1,2.1))
 	for i in range(24):
-		_tree(Vector3(rng.randf_range(245,261),0,-105+i*12),rng.randf_range(1.1,2.2))
+		if -105+i*12 > -64 and abs(-105+i*12-50)>12 and abs(-105+i*12-137)>12:
+			_tree(Vector3(rng.randf_range(235,244),0,-105+i*12),rng.randf_range(1.1,2.2))
 	for p in [Vector3(-30,0,8),Vector3(-65,0,-8),Vector3(24,0,-8),Vector3(63,0,8),Vector3(181,0,42),Vector3(149,0,79)]:
 		var red := Color("e83539")
 		Toon.cylinder(self,0.28,1.23,p+Vector3.UP*0.7,red)
@@ -520,19 +541,26 @@ func _build_raccoon() -> void:
 	raccoon = Node3D.new()
 	raccoon.position = Vector3(-99, 0.25, 30)
 	add_child(raccoon)
-	var fur := Color("777d80")
-	var dark := Color("2e3840")
-	Toon.sphere(raccoon, 0.48, Vector3(0, 0.65, 0), fur, Vector3(0.8, 1.0, 1.25))
-	Toon.sphere(raccoon, 0.38, Vector3(0, 1.1, -0.35), fur)
-	Toon.box(raccoon, Vector3(0.62, 0.18, 0.12), Vector3(0, 1.16, -0.67), dark)
-	for side in [-1.0, 1.0]:
-		Toon.sphere(raccoon, 0.13, Vector3(side * 0.26, 1.4, -0.3), dark)
-		Toon.sphere(raccoon, 0.055, Vector3(side * 0.15, 1.18, -0.75), Color("fff1b5"))
-	Toon.sphere(raccoon, 0.09, Vector3(0, 1.0, -0.74), dark)
-	var tail := Toon.cylinder(raccoon, 0.18, 1.1, Vector3(0, 0.7, 0.75), fur)
-	tail.rotation.x = -0.65
-	for z in [0.6, 0.9, 1.15]:
-		Toon.sphere(raccoon, 0.19, Vector3(0, 0.72 + (z - 0.6) * 0.5, z), dark, Vector3(1, 0.65, 0.5))
+	var fur := Color("77778f")
+	var dark := Color("292137")
+	var belly := Color("ffefcb")
+	Toon.sphere(raccoon,.55,Vector3(0,.45,0),fur,Vector3(.85,1.06,.88))
+	Toon.sphere(raccoon,.41,Vector3(0,.47,-.223),belly,Vector3(.94,1,.72))
+	Toon.sphere(raccoon,.647,Vector3(0,1.19,0),fur,Vector3(1.19,.97,.89))
+	for s in [-1,1]:
+		var ear := Toon.cylinder(raccoon,.28,.65,Vector3(s*.53,1.67,0),dark,.028)
+		ear.rotation.z = -s*.42
+		Toon.cylinder(ear,.16,.4,Vector3(0,.025,-.096),Color("bd8d99"),.02)
+		Toon.sphere(raccoon,.31,Vector3(s*.294,1.215,-.44),dark,Vector3(1.26,.81,.57)).rotation.z = s*.2
+		Toon.sphere(raccoon,.169,Vector3(s*.257,1.241,-.583),Color.WHITE)
+		Toon.sphere(raccoon,.081,Vector3(s*.232,1.243,-.736),dark)
+		Toon.sphere(raccoon,.179,Vector3(s*.392,.613,-.36),dark,Vector3(.85,1.31,.76))
+		Toon.sphere(raccoon,.193,Vector3(s*.25,-.078,-.142),dark,Vector3(1,.81,1.32))
+	Toon.sphere(raccoon,.282,Vector3(0,1,-.523),belly,Vector3(1,.76,.76))
+	Toon.sphere(raccoon,.125,Vector3(0,1.057,-.724),dark)
+	Toon.sphere(raccoon,.095,Vector3(0,.896,-.714),dark,Vector3(1,.52,.4))
+	for i in range(7):
+		Toon.sphere(raccoon,.227,Vector3(.17+i*.138,.29+i*.112,.247),dark if i%2==0 else fur)
 
 func excite_raccoons() -> void:
 	raccoon_excited = 4.0

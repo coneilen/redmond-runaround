@@ -5,13 +5,18 @@ var player_position := Vector3.ZERO
 var player_yaw := 0.0
 var roads: Array = []
 var targets: Array[Vector3] = []
+var waypoint := Vector2.INF
+var directory := false
+var page_sites: Array = []
+var highlight := 0
+const Guide := preload("res://scripts/town_guide.gd")
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(210, 210)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func map_point(pos: Vector3) -> Vector2:
-	return Vector2((pos.x + 140.0) / 380.0 * size.x, (pos.z + 120.0) / 300.0 * size.y)
+	return Vector2((pos.x + 247.0) / 635.0 * size.x, (pos.z + 302.0) / 530.0 * size.y)
 
 func _draw() -> void:
 	draw_style_box(_background(), Rect2(Vector2.ZERO, size))
@@ -31,6 +36,17 @@ func _draw() -> void:
 		"N": Vector3(168, 0, 14), "O": Vector3(168, 0, 112)
 	}
 	var font := get_theme_default_font()
+	if directory:
+		landmarks.clear()
+		for id in Guide.SITES:
+			var pos: Vector2 = Guide.SITES[id][1]
+			draw_circle(map_point(Vector3(pos.x,0,pos.y)),4,Color("558840"))
+		for i in range(page_sites.size()):
+			var pos: Vector2 = Guide.SITES[page_sites[i]][1]
+			var point := map_point(Vector3(pos.x,0,pos.y))
+			draw_circle(point,15,Color("211d36"))
+			draw_circle(point,12,Color("ffc644") if i==highlight else Color("fff0c5"))
+			draw_string(font,point+Vector2(-5,6),str(i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("211d36"))
 	for letter in landmarks:
 		var point := map_point(landmarks[letter])
 		draw_circle(point, 9, Color("182c40"))
@@ -39,7 +55,12 @@ func _draw() -> void:
 		var point := map_point(target)
 		draw_circle(point, 6, Color("ffe057"))
 		draw_arc(point, 9, 0, TAU, 20, Color("182c40"), 2)
-	var player := map_point(player_position)
+	var player := map_point(player_position).clamp(Vector2(12,12),size-Vector2(12,12))
+	if waypoint.is_finite():
+		var goal := map_point(Vector3(waypoint.x,0,waypoint.y))
+		draw_dashed_line(player,goal,Color("21416b"),2.5,5)
+		draw_circle(goal,9,Color("292039"))
+		draw_circle(goal,6,Color("41f5ff"))
 	var forward := Vector2(-sin(player_yaw), -cos(player_yaw))
 	var right := Vector2(cos(player_yaw), -sin(player_yaw))
 	var points := PackedVector2Array([player + forward * 10, player - forward * 7 + right * 6, player - forward * 7 - right * 6])

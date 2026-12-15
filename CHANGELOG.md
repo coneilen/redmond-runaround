@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 — The Missing Floor
+
+- Extended the street grid with a civic district, northern loop, western bypass, South Market and eastern ridge. The pocket guide has 36 landmark entries and six wildlife destinations.
+- Added the 30-meter escalator to open air with 16 looping riders, a bouncy landing, a swaying wooden tower, a giant lens, a burning tire pile, an animated trash mountain and other civic mishaps.
+- Added a three-station elevated train, a stranded solar prototype, an animated midway, new shops and interiors, homes and viewpoints.
+- Added 28 animals, six jumping salmon and an updated park raccoon. Expanded the pedestrian population to 454, plus the escalator riders, and traffic to 24 vehicles.
+- Extended the smoke suite to 412 checks, including directory navigation, routes, transit, animals and landmark coverage.
+
 ## 0.6.0 — A busier town
 
 - Added 241 unnamed residents roaming footpaths, jogging, chatting and cheering in Redmond and Overlake. They glance and wave at Colin without entering conversations or triggering objectives.

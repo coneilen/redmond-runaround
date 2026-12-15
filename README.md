@@ -2,13 +2,13 @@
 
 **Coffee. Chaos. Questionable shortcuts.**
 
-Redmond Runaround is an original, cartoon 3D open-town driving game built with **Godot 4.8** for **macOS Apple Silicon**. Explore two connected districts on foot or behind the wheel, meet 19 neighbors as Colin, complete seven missions, drive six different vehicles, and collect coffee cups and raccoon cards.
+Redmond Runaround is an original, cartoon 3D open-town driving game built with **Godot 4.8** for **macOS Apple Silicon**. Explore Redmond, Overlake and the outer districts on foot or behind the wheel, meet 19 neighbors as Colin, complete seven missions, drive six different vehicles, and collect coffee cups and raccoon cards.
 
 This is an early playable vertical slice, not a recreation of any existing game's map or assets.
 
 ![Colin outside Byte Size Mart in cartoon Redmond](docs/gameplay.png)
 
-The **0.6.0** source build adds 241 background residents. Look for floating name tags to find the main cast among the walkers, joggers, shopping groups and cheering fans. Screenshots here show the source build.
+The **0.7.0** source build includes a 42-entry pocket guide, animated civic mishaps, pets and wildlife, and a rideable elevated train. Look for floating name tags to find the main cast among 454 walkers, joggers, shopping groups and fans. Screenshots here show the source build.
 
 ## Play
 
@@ -27,6 +27,10 @@ Early builds are ad-hoc signed rather than Apple Developer ID notarized. On macO
 | Handbrake in car | Space | A / Cross |
 | Sprint | Shift | Right shoulder |
 | Talk / enter car / exit car | E | X / Square |
+| Open / close pocket guide | Tab | Back / Select |
+| Guide page / place | Left, right / up, down | D-pad |
+| Pin place / clear pin | Enter / X | A / X (Cross / Square) |
+| Board One-Line at a platform | E | X / Square |
 | Recover upright | R | Y / Triangle |
 | Horn | H | B / Circle |
 | Pause / release mouse | Escape | Start |
@@ -62,6 +66,28 @@ Every named neighbor offers dialogue choices, local jokes, mission directions, a
 - Caffeine Cascade, Sammamish Cycles, Marymoor Meadows, Lake Sammamish, houses, parks, and driving shortcuts.
 - A bridge across Lake Sammamish connects Redmond to the expanded Overlake district.
 
+### Take the scenic route
+
+Press **Tab** and choose a destination to put a cyan pin on the minimap. The heading and straight-line distance appear under the cup counter. To reach the civic district from the mart, head east to the center intersection, turn north past Infinite Loop and go under the elevated track. The civic experiments are on guide page 3. Go south past the school for South Market.
+
+![Town pocket guide](docs/guide.png)
+
+**The Missing Floor** carries riders 30 meters into the air. Stand on a moving step, let it carry you over the end, then bounce on the emergency pastry. Next door, **The Big Read** focuses sunlight on **The Popsicle Palace**.
+
+![The moving escalator, giant magnifier and stick tower](docs/place-steps.png)
+
+[The giant lens](docs/place-lens.png) · [Retread Inferno](docs/place-tires.png) · [Trash Summit](docs/place-recycle.png) · [Marymoor Midway](docs/place-fair.png)
+
+Walk up the **One-Line** ramp behind Infinite Loop. Press **E** on the platform to ride to the next stop. The train cycles through Cedar Loop, campus and the midway. Your car stays where you parked it.
+
+![Riding the elevated train](docs/train.png)
+
+### Animal spotting
+
+Find Waffles and five cats around Cedar Loop, monkeys and an elephant at Willow Refuge, and a piglet, horses and a collie at Orchard Stables. Look for the school hamster, the skateboard pup by Coin Cascade, a lobster behind Pier Pressure and the jumping salmon at the lake. Page 7 of the guide marks six viewing spots. Animals have their own routines and may turn to look at Colin.
+
+![Pets and wildlife from the game](docs/animals.png)
+
 ## Errands
 
 1. **Byte-Sized Breakfast** — collect four breakfast boxes and deliver them to Infinite Loop.
@@ -85,7 +111,7 @@ Talk to **Eirini**, **Omotola** or **Zeke** for the first three independent erra
 - Twenty coffee cups and seven hidden raccoon cards are scattered across both districts.
 - Cards award cups and unlock the stadium rival race plus a hidden Marymoor vehicle.
 - Four CARS phone booths buy and select the **Red Comet**, **Campus Cruiser**, **Raccoon Rally**, **Lake Launcher**, **Byte Size Express** delivery van (14 cups) and **Ridge School Bus** (18 cups or free through Theo's route).
-- Fifteen traffic vehicles travel four circuits across both districts, including taxis, delivery vans and a school bus that pauses at school.
+- Twenty-four traffic vehicles travel seven circuits, including taxis, delivery vans and a school bus that pauses at school.
 - Cars have different speed, acceleration, steering, and mass; purchases and paint choices persist.
 - Traffic collisions fill a **ruckus meter**. At full meter, parking enforcement gives chase. Evade it or stop and accept a five-cup fine.
 - Nine original town interactions include one-time discovery bonuses and repeatable effects.
@@ -135,7 +161,7 @@ godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/smoke_test.gd
 ```
 
-The smoke test performs 282 checks across the intro, crowds, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, traffic, driving direction, bus stops, every mission, rival creation, unlocks, rewards, save compatibility and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
+The smoke test performs 412 checks across the intro, crowds, landmarks, transit, guide, animals, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, traffic, bus stops, every mission, rival creation, unlocks, rewards, save compatibility and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
 
 Capture the rendered source game directly to `build/` on a Mac with a display:
 
@@ -147,6 +173,11 @@ godot --path . --script res://tests/capture_game.gd -- --cast
 godot --path . --script res://tests/capture_game.gd -- --colin
 godot --path . --script res://tests/capture_game.gd -- --bus --shot=route
 godot --path . --script res://tests/capture_game.gd -- --moon --shot=moon
+godot --path . --script res://tests/capture_game.gd -- --guide --shot=guide
+godot --path . --script res://tests/capture_game.gd -- --visit=steps --shot=steps
+godot --path . --script res://tests/capture_game.gd -- --train --shot=train
+godot --path . --script res://tests/capture_game.gd -- --tour
+godot --path . --script res://tests/capture_game.gd -- --animals
 godot --path . --script res://tests/capture_intro.gd -- --sheet
 ```
 
@@ -186,6 +217,10 @@ The [full orchestral arrangement](tools/romp_score.py) develops the hook from th
 
 - `scripts/main.gd` — game state, input, interaction, saving, and audio
 - `scripts/redmond_world.gd` — modular town and landmark construction
+- `scripts/redmond_sights.gd` — outer neighborhoods, moving projects and rail transport
+- `scripts/town_guide.gd`, `scripts/directory.gd` — destination data and guide UI
+- `scripts/town_crowd.gd`, `scripts/crowd_mesh.gd`, `scripts/crowd.gdshader` — ambient residents
+- `scripts/wildlife.gd` — animated animal rigs and habitats
 - `scripts/cartoon_character.gd` — shared procedural character rig
 - `scripts/cast_data.gd` — cartoon appearance and silhouette profiles
 - `scripts/face_design.gd`, `scripts/cast_details.gd` — sculpted head meshes, eyewear and personal details

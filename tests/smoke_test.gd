@@ -21,6 +21,83 @@ func _choose_chapter(game, giver: String, chapter: int) -> void:
 	check(false, "%s did not offer chapter %d" % [giver, chapter])
 	game.dialogue.close()
 
+func _press(action: String) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+func _check_town(game) -> void:
+	const Guide := preload("res://scripts/town_guide.gd")
+	var sights = game.world.sights
+	var wildlife = game.world.wildlife
+	var directory = game.hud.directory
+	var all_ids := []
+	_press("guide")
+	await process_frame
+	check(paused and directory.visible and not game.hud.game_layer.visible, "Guide should pause the town while browsing")
+	for page in range(Guide.PAGES.size()):
+		check(directory.section == page and directory.map.page_sites.size() == 6, "Guide page %d should be navigable" % page)
+		for id in Guide.PAGES[page]:
+			var data: Array = Guide.SITES[id]
+			var point: Vector2 = directory.map.map_point(Vector3(data[1].x,0,data[1].y))
+			check(Rect2(Vector2.ZERO,directory.map.size).has_point(point) and not all_ids.has(id), "Guide entry %s should have a unique visible pin" % id)
+			if page < 6:
+				check(sights.sites.has(id) and sights.sites[id].is_inside_tree(), "Guide place %s must actually exist in the town" % id)
+			all_ids.append(id)
+		_press("ui_right")
+	check(all_ids.size() == Guide.SITES.size() and directory.section == 0, "All destinations should be available before the guide wraps")
+	_press("ui_right")
+	_press("ui_right")
+	_press("ui_down")
+	_press("ui_accept")
+	check(not paused and game.hud.pin == "tower" and game.hud.minimap.waypoint == Guide.SITES.tower[1], "Choosing a guide site should resume with the tower marked")
+	_press("guide")
+	_press("interact")
+	check(not paused and game.hud.pin.is_empty() and not game.hud.minimap.waypoint.is_finite(), "Players should be able to clear a map pin without interacting with the town")
+	var original: Vector3 = game.player.position
+	var lens: Transform3D = game.chase_camera.global_transform
+	var yaw: float = game.chase_camera.yaw
+	var pitch: float = game.chase_camera.pitch
+	var animals := {}
+	var off_road := true
+	for a in wildlife.animals:
+		animals[a.kind] = true
+		for road in game.world.road_rects:
+			if road.has_point(Vector2(a.origin.x,a.origin.z)):
+				off_road = false
+	check(animals.has_all(["dog","cat","mouse","skater","collie","pig","horse","monkey","snake","lizard","elephant","lobster","duck","hamster"]), "Each animal family should have a model")
+	check(off_road and wildlife.find_children("*","CollisionObject3D",true,false).is_empty(), "Pets should live away from roads and never trigger jobs or collisions")
+	var dog = wildlife.animals[0]
+	game.player.reset_to(dog.origin+Vector3.BACK*2)
+	game.chase_camera.global_position = game.player.position+Vector3.UP*2
+	await physics_frame
+	await process_frame
+	await process_frame
+	check(dog.root.visible and is_equal_approx(dog.head.rotation.z,.18), "Waffles should notice a nearby Colin")
+	check(sights._riders.size() >= 10, "The escalator should have a continuous stream of riders")
+	var old_time: float = sights._clock
+	sights._clock = 12.98
+	var top: Vector3 = sights._ride_stairs(0)
+	sights._clock = 14.94
+	var bottom: Vector3 = sights._ride_stairs(0)
+	check(top.y-bottom.y > 25 and bottom.z < top.z, "Escalator riders should go over the end and drop to the pastry")
+	sights._clock = old_time
+	check(sights._ramp.constant_linear_velocity.y > 2 and sights._ramp.constant_linear_velocity.z < 0, "The moving staircase should carry Colin uphill")
+	game.player.reset_to(Vector3(40,10.82,-126.5))
+	_press("interact")
+	check(sights.riding and not game.player.visible and sights._camera.current, "A platform interaction should board the One-Line")
+	if sights.riding:
+		sights._ride(12.0)
+	check(not sights.riding and sights.station_at(game.player.position) == 2 and game.chase_camera.camera.current and game.player.controls_enabled, "The train should restore Colin and his camera at the next station")
+	game.player.reset_to(original)
+	game.player.last_safe_position = original
+	game.chase_camera.global_transform = lens
+	game.chase_camera.yaw = yaw
+	game.chase_camera.pitch = pitch
+
 func _check_crowd(game) -> void:
 	var crowd: TownCrowd = game.crowd
 	var districts := [0,0]
@@ -110,6 +187,8 @@ func _run() -> void:
 	await process_frame
 	check(game.intro != null and game.intro.active, "The title screen should be able to replay the intro")
 	var replay: IntroDirector = game.intro
+	# This test scrubs the picture without advancing the physical audio device.
+	replay._sync_to_music = false
 	check(replay.stage.sequence == 0 and replay.stage.get_instance_id() != first_stage_id, "Replay should start from the clouds with a fresh stage")
 	replay.seek_picture(116 * IntroDirector.BEAT)
 	for profile in CastData.PEOPLE:
@@ -137,7 +216,7 @@ func _run() -> void:
 	heights.erase("Camilo")
 	check(tall > heights.values().max(), "Andrew and Camilo should stand taller than the rest of the cast")
 	check(is_instance_valid(game.car), "Player car should exist")
-	check(game.traffic.size() == 15, "Both districts should have regular traffic")
+	check(game.traffic.size() == 24, "The original and outer districts should have regular traffic")
 	var fleet := {}
 	var starting_positions := {}
 	for vehicle in game.traffic:
@@ -148,6 +227,7 @@ func _run() -> void:
 	check(game.bonus_cards.size() == 7, "Seven hidden raccoon cards should be available")
 	check(game.world.interactables.size() >= 14, "Redmond and Overlake objects should be interactive")
 	game.start_game()
+	await _check_town(game)
 	_check_crowd(game)
 	check(not game.missions.can_start(5) and not game.missions.can_start(6), "Andrew's first job should precede both new chapters")
 	check(game.player.controls_enabled, "Starting should enable on-foot controls")
@@ -227,6 +307,13 @@ func _run() -> void:
 	check(game.car.linear_velocity.dot(-game.car.global_basis.z) > 3, "The car should move nose first, got %s" % game.car.linear_velocity)
 	for vehicle in game.traffic:
 		check(vehicle.position.distance_to(starting_positions[vehicle]) > 1, "%s should leave its first stop" % vehicle.name)
+		var on_road := true
+		for i in range(vehicle.route.size()):
+			for n in range(64):
+				var point: Vector3 = vehicle.route[i-1].lerp(vehicle.route[i],n/64.0)
+				if not game.world.road_rects.any(func(road): return road.grow(.01).has_point(Vector2(point.x,point.z))):
+					on_road = false
+		check(on_road, "%s should only target paved lanes" % vehicle.name)
 	game.car.linear_velocity = Vector3.ZERO
 	game._exit_car()
 	await physics_frame

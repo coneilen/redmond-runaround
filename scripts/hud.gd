@@ -5,6 +5,11 @@ signal start_requested
 signal intro_requested
 signal pause_requested
 signal resume_requested
+signal guide_requested
+const Guide := preload("res://scripts/town_guide.gd")
+var directory := preload("res://scripts/directory.gd").new()
+var pin := ""
+var pin_label: Label
 
 var root: Control
 var game_layer: Control
@@ -38,6 +43,8 @@ func _ready() -> void:
 	_build_game_hud()
 	_build_title()
 	_build_pause()
+	root.add_child(directory)
+	directory.closed.connect(_close_guide)
 
 func _build_game_hud() -> void:
 	game_layer = Control.new()
@@ -129,7 +136,11 @@ func _build_game_hud() -> void:
 	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialog_panel.hide()
 
-	var controls := _label(game_layer, "WASD / ARROWS  Move     E  Enter / Talk     SPACE  Jump / Handbrake     R  Recover     ESC  Pause", 13, Color("ecf4e9"))
+	pin_label = _label(game_layer,"",18,Color("72f8ff"))
+	pin_label.position = Vector2(28,94)
+	pin_label.add_theme_constant_override("outline_size",6)
+	pin_label.add_theme_color_override("font_outline_color",Color("211d36"))
+	var controls := _label(game_layer, "WASD  Move     E  Enter / Talk     SPACE  Jump / Brake     R  Recover     TAB  Town Guide     ESC  Pause", 13, Color("ecf4e9"))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls.add_theme_constant_override("outline_size", 4)
 	controls.add_theme_color_override("font_outline_color", Color("201b34"))
@@ -277,6 +288,13 @@ func set_started() -> void:
 	title_overlay.hide()
 	game_layer.show()
 
+func _close_guide(destination: String) -> void:
+	directory.hide()
+	pin = destination
+	minimap.waypoint = Guide.SITES[pin][1] if not pin.is_empty() else Vector2.INF
+	game_layer.show()
+	resume_requested.emit()
+
 func set_pause(value: bool) -> void:
 	paused_now = value
 	pause_overlay.visible = value
@@ -284,6 +302,14 @@ func set_pause(value: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _process(delta: float) -> void:
+	if not pin.is_empty():
+		var from := Vector2(minimap.player_position.x,minimap.player_position.z)
+		var gap := minimap.waypoint-from
+		var compass := ["E","SE","S","SW","W","NW","N","NE"]
+		var direction: String = compass[posmod(roundi(gap.angle()*4/PI),8)]
+		pin_label.text = "%s   •   %s" % [Guide.SITES[pin][0], "Here" if gap.length()<8 else "%s  %d m" % [direction,roundi(gap.length())]]
+	else:
+		pin_label.text = ""
 	if dialog_time > 0 and not paused_now:
 		dialog_time -= delta
 		if dialog_time < 1.0:
@@ -292,7 +318,11 @@ func _process(delta: float) -> void:
 			dialog_panel.hide()
 
 func _input(event: InputEvent) -> void:
-	if dialogue_open:
+	if dialogue_open or directory.visible:
+		return
+	if started and not paused_now and event.is_action_pressed("guide"):
+		get_viewport().set_input_as_handled()
+		guide_requested.emit()
 		return
 	if started and event.is_action_pressed("pause"):
 		if paused_now:
