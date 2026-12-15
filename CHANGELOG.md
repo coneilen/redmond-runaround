@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 — The whole town
+
+- Added Chaitanya, Chau, David, John, Lin and Theo. Updated Camilo and Omotola and gave all 20 characters individual faces and proportions, animated cameos and a group photo.
+- Continued Hansel and Andrew's story with Fare Game and Moon With a View, including a free bus route, satellite dishes and an on-foot finale.
+- Expanded the garage with a school bus and delivery van. Increased traffic from four to fifteen vehicles, with taxis, school stops, lane following and Overlake routes.
+- Sculpted individual jawlines and cheeks, tailored outfits and glasses, and updated Zeke's pink hair, Colin's rounded silhouette and Andrew and Camilo's taller builds.
+- Corrected forward acceleration relative to the headlights and chase camera. Expanded the smoke suite to 273 checks.
+
 ## 0.4.3 — Smoother orchestral phrasing
 
 - Gave Quirky Cartoon Romp a steadier pizzicato pulse and longer horn and woodwind phrases. Bowed violins, violas and cellos carry the harmony across cuts.

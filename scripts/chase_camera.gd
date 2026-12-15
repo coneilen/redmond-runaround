@@ -38,6 +38,9 @@ func set_target(new_target: Node3D, in_car: bool) -> void:
 	if in_car:
 		yaw = target.global_rotation.y
 		pitch = -0.22
+		if target is ArcadeCar and target.model in ["bus", "van"]:
+			arm.spring_length = 13.5 if target.model == "bus" else 10.5
+			pitch = -0.31
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
@@ -61,5 +64,7 @@ func _physics_process(delta: float) -> void:
 		yaw = lerp_angle(yaw, target.global_rotation.y, delta * 1.8)
 	rotation = Vector3(pitch, yaw, 0)
 	var height := 1.4 if driving else 1.9
+	if driving and target is ArcadeCar:
+		height = maxf(height, CarVisual.dimensions(target.model).y)
 	var desired := target.global_position + Vector3.UP * height
 	global_position = global_position.lerp(desired, 1.0 - exp(-delta * 12.0))

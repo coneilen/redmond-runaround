@@ -11,7 +11,7 @@ The implementation uses original characters, setting, dialogue, music, mission c
 | Design idea | Original implementation |
 | --- | --- |
 | On-foot and driving sandbox | A connected Redmond and Overlake with enterable landmarks, conversations, traffic, collectibles, and interactive fixtures |
-| Varied timed missions | Collection/delivery, checkpoint driving, fetch/return, a ten-gate rival race, and vehicle-versus-pop-up-kiosk objectives |
+| Varied timed missions | Collection/delivery, checkpoint driving, fetch/return, a ten-gate rival race, pop-up kiosks, a timed school bus route, and a mixed driving/walking finale |
 | Coins with a purpose | Coffee cups purchase vehicles and pay parking-enforcement fines |
 | Accessible vehicle selection | Four CARS phone booths buy and select persistent vehicles without searching for the physical car |
 | Hidden vehicles | Seven cards reveal the Marymoor Lake Launcher as well as its phone-garage unlock |
@@ -37,6 +37,12 @@ The minimap covers both districts and marks Cloud Nine Mall and Overlake Overdri
 - Enforcement is a readable chase-and-fine system rather than a violent failure state.
 - Dialogue choices teach controls, point toward missions, provide local jokes, and allow replay instead of starting errands without confirmation.
 - Every discovery and purchase saves locally; there is no telemetry or online account.
+
+## Hansel's schemes and the bus route
+
+Andrew first helps Colin close Hansel's ad kiosks, then tips off Theo about a way to keep school rides free. Accept **Fare Game** from Theo to get behind the wheel. At Ridge School, The Cache Bar, the pier and Cloud Nine Mall, keep the bus inside the ring below 1.25 m/s for 0.75 seconds. Driving straight through a stop does not count. The bus remains available at phone booths.
+
+After the route, Andrew offers **Moon With a View** at Cloud Nine Mall. Redirect the three dishes in any order. Approach the final stadium console on foot to take Hansel's face off the moon. Existing saves keep their original five completion flags, with new chapters appended.
 
 ## Useful future expansion
 

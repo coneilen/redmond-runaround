@@ -2,13 +2,13 @@
 
 **Coffee. Chaos. Questionable shortcuts.**
 
-Redmond Runaround is an original, cartoon 3D open-town driving game built with **Godot 4.8** for **macOS Apple Silicon**. Explore two connected districts on foot or behind the wheel, meet a cast inspired by team profile references, complete five missions, unlock vehicles, and collect coffee cups and raccoon cards.
+Redmond Runaround is an original, cartoon 3D open-town driving game built with **Godot 4.8** for **macOS Apple Silicon**. Explore two connected districts on foot or behind the wheel, meet 19 neighbors as Colin, complete seven missions, drive six different vehicles, and collect coffee cups and raccoon cards.
 
 This is an early playable vertical slice, not a recreation of any existing game's map or assets.
 
 ![Colin outside Byte Size Mart in cartoon Redmond](docs/gameplay.png)
 
-The **0.3.0** visual update adds ink outlines, two-tone character shading, a painted Cascade skyline, new vehicle bodies and animated conversation close-ups. Screenshots here show the source build.
+The **0.5.0** source build adds six new neighbors, the whole cast in the opening, more traffic, a driveable school bus and two new chapters in Hansel's story. Screenshots here show the source build.
 
 ## Play
 
@@ -68,9 +68,15 @@ Every character offers dialogue choices, local jokes, mission directions, and pl
 2. **Detention Dash** — drive through seven gates in order before the morning bell.
 3. **Cache Crash** — retrieve a backup router from the school and return it to The Cache Bar.
 4. **Malware Mallfunction** — bump six rogue advertising kiosks with your car at Cloud Nine Mall.
-5. **Overlake Overdrive** — unlock this bonus race with seven raccoon cards, then beat a rival through ten gates.
+5. **Fare Game** — after clearing the kiosks, talk to Theo outside Ridge School. Brake in each gold ring until the free-ride meter fills. The bus is yours to keep.
+6. **Moon With a View** — after the bus route, visit Andrew again. Redirect three dishes in any order, then leave your vehicle and walk to the stadium console to stop Hansel's lunar ad.
+7. **Overlake Overdrive** — unlock this bonus race with seven raccoon cards, then beat a rival through ten gates.
 
-Talk to **Eirini**, **Omotola**, **Zeke**, and **Andrew** for the four conversational errands. The stadium offers the bonus race. Every mission supports instant replay.
+Talk to **Eirini**, **Omotola** or **Zeke** for the first three independent errands. The three-part Hansel story starts with **Andrew** at Cloud Nine Mall. Every mission can be replayed.
+
+![Driving the school bus on Theo's route](docs/route.png)
+
+[See Hansel's lunar billboard](docs/moon.png)
 
 ## Progression and discovery
 
@@ -78,7 +84,8 @@ Talk to **Eirini**, **Omotola**, **Zeke**, and **Andrew** for the four conversat
 
 - Twenty coffee cups and seven hidden raccoon cards are scattered across both districts.
 - Cards award cups and unlock the stadium rival race plus a hidden Marymoor vehicle.
-- Four CARS phone booths buy and select the **Red Comet**, **Campus Cruiser**, **Raccoon Rally**, and **Lake Launcher**.
+- Four CARS phone booths buy and select the **Red Comet**, **Campus Cruiser**, **Raccoon Rally**, **Lake Launcher**, **Byte Size Express** delivery van (14 cups) and **Ridge School Bus** (18 cups or free through Theo's route).
+- Fifteen traffic vehicles travel four circuits across both districts, including taxis, delivery vans and a school bus that pauses at school.
 - Cars have different speed, acceleration, steering, and mass; purchases and paint choices persist.
 - Traffic collisions fill a **ruckus meter**. At full meter, parking enforcement gives chase. Evade it or stop and accept a five-cup fine.
 - Nine original town interactions include one-time discovery bonuses and repeatable effects.
@@ -87,9 +94,15 @@ See [docs/GAMEPLAY.md](docs/GAMEPLAY.md) for the gameplay-review rationale and f
 
 ## Cast
 
-The 14 original cartoon caricatures are based on the supplied profile references: Colin Neilens, Eirini Tsantouli, Zeke Arany-Lucas, Adhiraj Sood, Adrien Tétar, Andrew Clements, Hansel Ip, Axel Palomino, Camilo Vasquez, Elsy Pinzon, Eric Shen, Jaimin Patel, Omotola Elujulo, and Tola Adeola.
+![The twenty-person cast in The Great Donut Getaway](docs/class-photo.png)
 
-Meet **Hansel**, the scheming boss of Cloud Nine Mall, and **Andrew**, his devoted executive assistant. Ask Andrew for **Malware Mallfunction**, then check back with both of them to see what happened to the boss's big idea. All roles, dialogue and events are fictional.
+[All 20 named portraits](docs/cast.png) · [Colin from four angles](docs/colin.png) · [Zeke at The Cache Bar](docs/zeke.png)
+
+The 20 original cartoon caricatures are based on the supplied profile references: Colin Neilens, Eirini Tsantouli, Zeke Arany-Lucas, Adhiraj Sood, Adrien Tétar, Andrew Clements, Hansel Ip, Axel Palomino, Camilo Vasquez, Elsy Pinzon, Eric Shen, Jaimin Patel, Omotola Elujulo, Tola Adeola, Chaitanya, Chau, David, John, Lin and Theo.
+
+Meet **Chaitanya** at Sammamish Cycles, **Chau** at Caffeine Cascade, **David** by the lake and **Lin** at the stadium. **John** is the resident root-beer expert at **Zeke**'s bar. **Theo** handles the bus playlist while **Principal Omotola** tries to keep the school raccoons in line.
+
+Meet **Hansel**, the scheming boss of Cloud Nine Mall, and **Andrew**, his increasingly reluctant executive assistant. Check back with both of them after each chapter. All roles, dialogue and events are fictional.
 
 | Hansel | Andrew |
 | --- | --- |
@@ -122,7 +135,7 @@ godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/smoke_test.gd
 ```
 
-The smoke test performs 158 checks across the intro, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
+The smoke test performs 273 checks across the intro, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, traffic, driving direction, bus stops, every mission, rival creation, unlocks, rewards, save compatibility and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
 
 Capture the rendered source game directly to `build/` on a Mac with a display:
 
@@ -131,6 +144,9 @@ mkdir -p build
 godot --path . --script res://tests/capture_game.gd -- --car --shot=driving
 godot --path . --script res://tests/capture_game.gd -- --talk=Hansel --shot=hansel
 godot --path . --script res://tests/capture_game.gd -- --cast
+godot --path . --script res://tests/capture_game.gd -- --colin
+godot --path . --script res://tests/capture_game.gd -- --bus --shot=route
+godot --path . --script res://tests/capture_game.gd -- --moon --shot=moon
 godot --path . --script res://tests/capture_intro.gd -- --sheet
 ```
 
@@ -171,7 +187,8 @@ The [full orchestral arrangement](tools/romp_score.py) develops the hook from th
 - `scripts/main.gd` — game state, input, interaction, saving, and audio
 - `scripts/redmond_world.gd` — modular town and landmark construction
 - `scripts/cartoon_character.gd` — shared procedural character rig
-- `scripts/cast_data.gd` — cartoon appearance profiles
+- `scripts/cast_data.gd` — cartoon appearance and silhouette profiles
+- `scripts/face_design.gd`, `scripts/cast_details.gd` — sculpted head meshes, eyewear and personal details
 - `scripts/arcade_car.gd` — four-wheel arcade vehicle physics
 - `scripts/mission_manager.gd` — timed missions and objectives
 - `scripts/hud.gd`, `scripts/minimap.gd` — interface and live map

@@ -435,6 +435,9 @@ func _build_cast() -> void:
 		"Jaimin": [Vector3(12, 0.2, 12), PI],
 		"Tola": [Vector3(-91, 0.2, 45), PI * 0.5]
 	}
+	for profile in CastData.PEOPLE:
+		if profile.has("position"):
+			placements[profile.name] = [profile.position, profile.yaw]
 	for person_name in placements:
 		var npc := CartoonCharacter.new()
 		npc.name = person_name + "NPC"

@@ -48,7 +48,7 @@ func _build_game_hud() -> void:
 	var brand_box := VBoxContainer.new()
 	brand_box.add_theme_constant_override("separation", -2)
 	brand.add_child(brand_box)
-	cups_label = _label(brand_box, "☕ 0   •   0 / 5 JOBS   •   ★ 0 / 7", 18, Color("ffe085"))
+	cups_label = _label(brand_box, "", 18, Color("ffe085"))
 
 	var mission_panel := _panel(game_layer, Vector2.ZERO, Vector2(460, 108))
 	mission_panel.anchor_left = 1.0
@@ -166,7 +166,7 @@ func _build_title() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var subtitle := _label(box, "Coffee. Chaos. Questionable shortcuts.", 23, Color("ffffff"))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var description := _label(box, "Explore a cartoon Redmond on foot or behind the wheel.\nMeet the team, complete five missions, and collect every coffee cup.", 18, Color("c9d8dc"))
+	var description := _label(box, "Explore a cartoon Redmond on foot or behind the wheel.\nMeet the team, foil Hansel's schemes and collect every coffee cup.", 18, Color("c9d8dc"))
 	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var start := Button.new()
 	start.text = "START YOUR ENGINE   →"
@@ -262,7 +262,7 @@ func show_dialog(title: String, text: String) -> void:
 	dialog_time = 8.0
 
 func update_values(speed_kph: int, in_car: bool, cups: int, mission_text: String, time_left: float, complete_count: int, prompt: String, ruckus_value: float = 0.0, chasing: bool = false, cards: int = 0) -> void:
-	cups_label.text = "☕ %d   •   %d / 5 JOBS   •   ★ %d / 7" % [cups, complete_count, cards]
+	cups_label.text = "☕ %d   •   %d / %d JOBS   •   ★ %d / 7" % [cups, complete_count, MissionManager.MISSIONS.size(), cards]
 	mission_label.text = mission_text
 	timer_label.text = "%02d:%02d REMAINING" % [int(time_left) / 60, int(time_left) % 60] if time_left > 0 else "Talk to the team • 7 cards unlock the bonus race"
 	speed_label.text = "%d KM/H" % speed_kph if in_car else "ON FOOT"

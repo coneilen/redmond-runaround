@@ -9,6 +9,7 @@ func capture() -> void:
 	root.add_child(game)
 	if "--film" in OS.get_cmdline_user_args():
 		game.intro._skip.hide()
+		game.intro.set_process_unhandled_input(false)
 		await game.intro.finished
 		game.stop_audio()
 		OS.delay_msec(100)

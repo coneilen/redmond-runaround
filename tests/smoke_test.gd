@@ -12,12 +12,25 @@ func check(condition: bool, message: String) -> void:
 		failures.append(message)
 		push_error("SMOKE TEST: " + message)
 
+func _choose_chapter(game, giver: String, chapter: int) -> void:
+	game.open_character_dialogue(giver)
+	for option in game.dialogue.current_options:
+		if option.action == "mission" and option.value == chapter:
+			game._on_dialogue_option(option)
+			return
+	check(false, "%s did not offer chapter %d" % [giver, chapter])
+	game.dialogue.close()
+
 func _run() -> void:
 	# Headless windows default to a tiny dummy surface. Use the shipping aspect ratio.
 	root.size = Vector2i(1280, 800)
 	var game = load("res://scenes/main.tscn").instantiate()
-	game.save_path = "user://smoke_test_progress.cfg"
+	game.save_path = "user://smoke_test_progress_%d.cfg" % OS.get_process_id()
+	var legacy := ConfigFile.new()
+	legacy.set_value("progress", "missions", [false, true, false, false, false])
+	legacy.save(game.save_path)
 	root.add_child(game)
+	check(game.missions.completed == [false, true, false, false, false, false, false], "A five-job save should preserve its completed jobs and append both chapters")
 	await process_frame
 	await physics_frame
 	check(game.intro != null and game.intro.active, "The cinematic intro should play on launch")
@@ -54,6 +67,11 @@ func _run() -> void:
 	check(game.intro != null and game.intro.active, "The title screen should be able to replay the intro")
 	var replay: IntroDirector = game.intro
 	check(replay.stage.sequence == 0 and replay.stage.get_instance_id() != first_stage_id, "Replay should start from the clouds with a fresh stage")
+	replay.seek_picture(116 * IntroDirector.BEAT)
+	for profile in CastData.PEOPLE:
+		var double: CartoonCharacter = replay.stage.actors[profile.name]
+		var face_point := double.head_root.to_global(Vector3(0,2.24,-0.5))
+		check(double.is_visible_in_tree() and replay.cinematic_camera.is_position_in_frustum(face_point), "%s should make the group photo" % profile.name)
 	replay.seek_picture(123 * IntroDirector.BEAT)
 	check(replay._flash.color.a > 0.99 and not replay._stamp.visible, "The shutter flash should lead the stinger by one beat")
 	replay.seek_picture(124 * IntroDirector.BEAT)
@@ -64,14 +82,29 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(game.hud.title_overlay.visible, "Replay should return to the title screen")
-	check(game.world.npcs.size() == 13, "All 13 non-player cast members should be present")
-	check(CastData.PEOPLE.size() == 14, "The complete cast should contain 14 people")
+	check(game.world.npcs.size() == 19, "All 19 non-player cast members should be present")
+	check(CastData.PEOPLE.size() == 20, "The complete cast should contain 20 people")
+	var heights := {}
+	for profile in CastData.PEOPLE:
+		var rig: CartoonCharacter = game.player.avatar if profile.name == "Colin" else game.world.npcs[profile.name]
+		heights[profile.name] = rig.head_root.to_global(Vector3.UP*2.81).y - rig.global_position.y
+	var tall: float = minf(heights.Andrew, heights.Camilo)
+	heights.erase("Andrew")
+	heights.erase("Camilo")
+	check(tall > heights.values().max(), "Andrew and Camilo should stand taller than the rest of the cast")
 	check(is_instance_valid(game.car), "Player car should exist")
-	check(game.traffic.size() == 4, "Four traffic vehicles should be active")
+	check(game.traffic.size() == 15, "Both districts should have regular traffic")
+	var fleet := {}
+	var starting_positions := {}
+	for vehicle in game.traffic:
+		fleet[vehicle.model] = true
+		starting_positions[vehicle] = vehicle.position
+	check(fleet.has_all(["bus", "taxi", "van", "traffic", "cruiser", "rally"]), "Traffic should include six kinds of vehicles")
 	check(game.pickups.size() == 20, "Twenty coffee cups should be available")
 	check(game.bonus_cards.size() == 7, "Seven hidden raccoon cards should be available")
 	check(game.world.interactables.size() >= 14, "Redmond and Overlake objects should be interactive")
 	game.start_game()
+	check(not game.missions.can_start(5) and not game.missions.can_start(6), "Andrew's first job should precede both new chapters")
 	check(game.player.controls_enabled, "Starting should enable on-foot controls")
 
 	for person_name in game.world.npcs:
@@ -82,6 +115,7 @@ func _run() -> void:
 		var face: Vector2 = game.portrait_camera.unproject_position(speaker.to_global(Vector3(0, 2.2, -0.5)))
 		check(face.x > 0 and face.x < game.dialogue.panel.position.x and face.y > 0 and face.y < root.size.y, "%s's portrait should be clear of the choices" % person_name)
 		check(game.dialogue.active and game.dialogue.current_options.size() >= 4, "%s should offer conversation choices" % person_name)
+		check(game.dialogue.body_label.text != "Hi Colin!", "%s should have a personal greeting" % person_name)
 		game._on_dialogue_option({"action": "tutorial", "value": "foot"})
 		check("ON FOOT" in game.dialogue.body_label.text, "%s should explain how to play" % person_name)
 		game.dialogue.close()
@@ -143,6 +177,9 @@ func _run() -> void:
 		await physics_frame
 	Input.action_release("accelerate")
 	check(game.car.speed_kph() > 15, "The car should accelerate under engine power")
+	check(game.car.linear_velocity.dot(-game.car.global_basis.z) > 3, "The car should move nose first, got %s" % game.car.linear_velocity)
+	for vehicle in game.traffic:
+		check(vehicle.position.distance_to(starting_positions[vehicle]) > 1, "%s should leave its first stop" % vehicle.name)
 	game.car.linear_velocity = Vector3.ZERO
 	game._exit_car()
 	await physics_frame
@@ -183,7 +220,67 @@ func _run() -> void:
 	game.open_character_dialogue("Hansel")
 	check("Six kiosks gone" in game.dialogue.body_label.text, "Hansel should remember the completed mission")
 	game.dialogue.close()
+	check(game.missions.can_start(5) and not game.missions.can_start(6), "Theo should unlock before the moon advert")
+	_choose_chapter(game, "Theo", 5)
+	check(game.in_car and game.car.model == "bus" and game.missions.active_id == 5, "Fare Game should dispatch Colin in a real school bus")
+	check(game.car.chassis.shape.size.z > 7 and absf(game.car.wheels[0].position.z) > 2.4, "Bus chassis and axles should match the long body")
+	check(game.chase_camera.arm.spring_length > 11, "Driving a bus should move the camera back")
+	Input.action_press("accelerate")
+	for i in range(90):
+		await physics_frame
+	Input.action_release("accelerate")
+	check(game.car.linear_velocity.dot(-game.car.global_basis.z) > 3, "The bus should move nose first toward the route, got %s" % game.car.linear_velocity)
+	var straight: Vector3 = -game.car.global_basis.z
+	Input.action_press("steer_left")
+	for i in range(30):
+		await physics_frame
+	Input.action_release("steer_left")
+	check(straight.signed_angle_to(-game.car.global_basis.z, Vector3.UP) > 0.025, "Steer left should turn the bus to the driver's left")
+	if game.missions.active_id == 5:
+		game.car.reset_car(MissionManager.BUS_STOPS[0][1] + Vector3.UP*0.8)
+		game.car.linear_velocity = Vector3.RIGHT*9
+		for i in range(12):
+			await physics_frame
+		check(game.missions.step == 0 and game.missions.objectives[0].dwell == 0, "A drive-through must not count as a stop")
+		Input.action_press("handbrake")
+		for i in range(MissionManager.BUS_STOPS.size()):
+			game.car.rotation.y = PI if i == 2 else -PI/2
+			game.car.reset_car(MissionManager.BUS_STOPS[i][1] + Vector3.UP*0.8)
+			for tick in range(100):
+				await physics_frame
+				if game.missions.step > i:
+					break
+			check(game.missions.step == i+1, "Bus stop %d must register a parked bus at %s (speed %.2f)" % [i, game.car.position,game.car.linear_velocity.length()])
+		Input.action_release("handbrake")
+	check(game.missions.completed[5] and game.owned_cars.has("bus"), "The free route should give Colin the school bus")
+	game.car.linear_velocity = Vector3.ZERO
+	game._exit_car()
+	_choose_chapter(game, "Andrew", 6)
+	if game.missions.active_id == 6:
+		check(is_instance_valid(game.missions.moon_ad) and game.missions.moon_ad.visible, "Hansel should project his lunar billboard")
+		check(game.missions.objectives.size() == 3, "The lunar ad needs three dishes")
+		var dishes: Array = game.missions.objectives.duplicate()
+		dishes.reverse()
+		for dish in dishes:
+			dish._on_body_entered(game.car)
+		await process_frame
+		var terminal: MissionObjective = game.missions.objectives[0]
+		terminal._on_body_entered(game.car)
+		await process_frame
+		check(game.missions.active_id == 6 and not terminal.consumed, "The stadium console requires Colin on foot")
+		terminal._on_body_entered(game.player)
+		await process_frame
+		check(game.missions.moon_ad == null, "Cancelling the ad should clear the sky")
+		check(game.missions.completed[6] and game.cups == cups_before_missions + 70, "The complete story should award all seven jobs' rewards")
+		game.open_character_dialogue("Andrew")
+		check("I quit" in game.dialogue.body_label.text, "Andrew's final choice should survive mission completion")
+		game.dialogue.close()
+		var saved := ConfigFile.new()
+		saved.load(game.save_path)
+		check(saved.get_value("progress","missions").count(true) == 7 and saved.get_value("progress","selected_car") == "bus", "The campaign and vehicle should be saved")
 	game.open_world_dialogue("phone_overlake")
+	game._on_dialogue_option({"action": "buy_car", "value": "van", "cost": 14})
+	check(game.car.model == "van" and game.car.chassis.shape.size.z < 6, "Switching from the bus to the delivery van should resize the chassis")
 	game._on_dialogue_option({"action": "buy_car", "value": "cruiser", "cost": 10})
 	check(game.owned_cars.has("cruiser") and game.selected_car == "cruiser", "The phone should sell and select the Campus Cruiser")
 	game._on_dialogue_option({"action": "buy_car", "value": "rally", "cost": 25})

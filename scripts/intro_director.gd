@@ -90,9 +90,9 @@ func _build_overlay() -> void:
 	_lettering(_logo, "RUNAROUND", 131, GOLD)
 	_lettering(_logo, "THE GREAT DONUT GETAWAY", 35, Color.WHITE)
 	_countdown = _lettering(root, "", 51, Color.WHITE)
-	_countdown.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_countdown.offset_top = 62
-	_countdown.offset_bottom = 146
+	_countdown.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_countdown.offset_top = -169
+	_countdown.offset_bottom = -69
 	_stamp = _lettering(root, "EMPLOYEE OF THE MONTH", 54, GOLD)
 	_stamp.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_stamp.offset_top = -169

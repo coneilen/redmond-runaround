@@ -18,7 +18,7 @@ The earlier 0.4.1 recording used [GeneralUser GS 2.0.3](https://www.schristianco
 
 The CC BY license covers copyright in the original character artwork. It does **not** grant independent publicity, privacy, endorsement, or personality rights in a real person's name or likeness. Anyone planning to distribute modified versions featuring recognizable cast members should obtain any permissions required for their use and jurisdiction.
 
-The 14 character designs are cartoon interpretations created from profile references supplied for this project. Roles, relationships, dialogue and events are fictional, including the mall boss and assistant storyline. They do not describe the real people. Inclusion of a name does not imply that person's consent or endorsement.
+The 20 character designs are cartoon interpretations created from profile references supplied for this project. Roles, relationships, dialogue and events are fictional, including the mall boss, assistant, school staff and bar storylines. They do not describe the real people. Inclusion of a name does not imply that person's consent or endorsement.
 
 ## Private references
 

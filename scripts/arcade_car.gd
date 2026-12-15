@@ -8,6 +8,8 @@ var max_speed := 27.0
 var engine_power := 1750.0
 var steering_max := 0.56
 var vehicle_name := "Red Comet"
+var model := "comet"
+var chassis: CollisionShape3D
 var collision_cooldown := 0.0
 var spawn_transform: Transform3D
 var engine_player: AudioStreamPlayer3D
@@ -24,12 +26,9 @@ func _ready() -> void:
 	angular_damp = 2.5
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, -0.28, 0)
-	Toon.collision_box(self, Vector3(2.1, 0.8, 4.1), Vector3(0, 0.25, 0))
+	chassis = Toon.collision_box(self, Vector3(2.1, 0.8, 4.1), Vector3(0, 0.25, 0))
 	CarVisual.build(self, Color("e75b56"))
-	_add_wheel(Vector3(-1.05, -0.25, -1.35), true)
-	_add_wheel(Vector3(1.05, -0.25, -1.35), true)
-	_add_wheel(Vector3(-1.05, -0.25, 1.35), false)
-	_add_wheel(Vector3(1.05, -0.25, 1.35), false)
+	_fit_wheels()
 	spawn_transform = global_transform
 	engine_player = AudioStreamPlayer3D.new()
 	engine_player.unit_size = 8.0
@@ -43,12 +42,23 @@ func _ready() -> void:
 		engine_player.stream = engine_stream
 		engine_player.play()
 
+func _fit_wheels() -> void:
+	# VehicleWheel3D records its suspension origin when entering the tree.
+	for wheel in wheels:
+		wheel.free()
+	wheels.clear()
+	var axle := CarVisual.axle(model)
+	for z in [-axle.y, axle.y]:
+		for x in [-axle.x, axle.x]:
+			_add_wheel(Vector3(x, -0.25, z), z < 0)
+
 func _add_wheel(pos: Vector3, steering_wheel: bool) -> void:
 	var wheel := VehicleWheel3D.new()
 	wheel.position = pos
 	wheel.use_as_steering = steering_wheel
 	wheel.use_as_traction = not steering_wheel
-	wheel.wheel_radius = 0.43
+	# The paved surface is raised above the world's collision plane.
+	wheel.wheel_radius = 0.56 if model in ["bus", "van"] else 0.43
 	wheel.wheel_rest_length = 0.22
 	wheel.wheel_friction_slip = 3.4
 	wheel.suspension_stiffness = 38.0
@@ -77,7 +87,8 @@ func _physics_process(delta: float) -> void:
 	var throttle := Input.get_axis("reverse", "accelerate")
 	var steering_input := Input.get_axis("steer_right", "steer_left")
 	var speed_ratio := clampf(linear_velocity.length() / max_speed, 0.0, 1.0)
-	engine_force = throttle * engine_power * (1.0 - speed_ratio * 0.72)
+	# Godot drives toward +Z; our headlights and camera face local -Z.
+	engine_force = -throttle * engine_power * (1.0 - speed_ratio * 0.72)
 	steering = lerpf(steering, steering_input * lerpf(steering_max, 0.28, speed_ratio), delta * 6.0)
 	brake = 0.0
 	if is_zero_approx(throttle):
@@ -96,9 +107,32 @@ func _physics_process(delta: float) -> void:
 func apply_vehicle(vehicle_id: String) -> void:
 	var body := get_node("Coachwork")
 	if body.get_meta("model") != vehicle_id:
+		var previous_axle := CarVisual.axle(model)
+		model = vehicle_id
 		body.free()
 		CarVisual.build(self, Color.WHITE, vehicle_id)
+		var size := CarVisual.dimensions(model)
+		if model not in ["bus", "van"]:
+			size.y = 0.8
+		chassis.shape.size = size
+		chassis.position.y = size.y/2 - 0.15
+		if previous_axle != CarVisual.axle(model):
+			_fit_wheels()
 	match vehicle_id:
+		"bus":
+			vehicle_name = "Ridge School Bus"
+			max_speed = 21.0
+			engine_power = 2680.0
+			steering_max = 0.72
+			mass = 1050.0
+			set_color(Color("ffb11d"))
+		"van":
+			vehicle_name = "Byte Size Express"
+			max_speed = 25.0
+			engine_power = 2150.0
+			steering_max = 0.62
+			mass = 860.0
+			set_color(Color("72d7bc"))
 		"cruiser":
 			vehicle_name = "Campus Cruiser"
 			max_speed = 24.0

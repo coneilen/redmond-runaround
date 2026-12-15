@@ -148,19 +148,31 @@ func _build_environment() -> void:
 	add_child(ink)
 
 func _spawn_traffic() -> void:
-	var loop: Array[Vector3] = [Vector3(-78, 0.2, -53), Vector3(78, 0.2, -53), Vector3(78, 0.2, 48), Vector3(-78, 0.2, 48)]
-	var inner: Array[Vector3] = [Vector3(2, 0.2, 2), Vector3(77, 0.2, 2), Vector3(77, 0.2, -52), Vector3(2, 0.2, -52)]
-	var colors := [Color("5a9fc5"), Color("efad4e"), Color("9173b5"), Color("61ae7f")]
-	for i in range(4):
+	_dispatch([Vector2(-53,53), Vector2(83,53), Vector2(83,-58), Vector2(-83,-58), Vector2(-83,53)], ["van", "traffic", "taxi", "cruiser", "bus"])
+	# Straighten after the turn before passing the mart's pedestrian forecourt.
+	_dispatch([Vector2(-77,-52), Vector2(-3,-52), Vector2(-3,-2.8), Vector2(-20,-2.8), Vector2(-56,-2.8), Vector2(-77,-2.8)], ["taxi", "van", "traffic"])
+	_dispatch([Vector2(3,3), Vector2(77,3), Vector2(77,47), Vector2(3,47)], ["rally", "traffic", "cruiser"])
+	_dispatch([Vector2(135,53), Vector2(201,53), Vector2(201,134), Vector2(135,134)], ["van", "taxi", "traffic", "cruiser"])
+
+func _dispatch(points: Array[Vector2], models: Array[String]) -> void:
+	var road: Array[Vector3] = []
+	for p in points:
+		road.append(Vector3(p.x, 0.2, p.y))
+	var colors := ["5a9fc5", "efad4e", "9173b5", "61ae7f", "e46965"]
+	for i in range(models.size()):
 		var vehicle := TrafficCar.new()
-		vehicle.name = "Traffic%d" % i
-		vehicle.route = loop if i % 2 == 0 else inner
-		vehicle.route_index = (i + 1) % vehicle.route.size()
-		vehicle.position = vehicle.route[i % vehicle.route.size()]
-		vehicle.cruise_speed = 6.0 + i * 0.8
+		vehicle.model = models[i]
+		vehicle.name = "Traffic%d" % traffic.size()
+		vehicle.route = road
+		vehicle.route_index = (i + 1) % road.size()
+		vehicle.position = road[i]
+		vehicle.cruise_speed = 7.5 + i*0.6
 		vehicle.player_car = car
+		vehicle.walker = player
+		vehicle.fleet = traffic
 		add_child(vehicle)
-		vehicle.set_color(colors[i])
+		var paint: String = {"bus":"ffb11d", "taxi":"ffd345", "van":"72d7bc"}.get(vehicle.model, colors[traffic.size()%colors.size()])
+		vehicle.set_color(Color(paint))
 		traffic.append(vehicle)
 
 func _spawn_pickups() -> void:
@@ -330,7 +342,10 @@ func _nearest_interaction_target() -> Dictionary:
 		if distance < best_distance:
 			best_distance = distance
 			best = {"kind": "world", "id": interaction_id}
-	var car_distance := player.global_position.distance_to(car.global_position)
+	var closest := car.to_local(player.global_position)
+	var stretch := (CarVisual.dimensions(car.model).z - 4.1)/2
+	closest.z -= clampf(closest.z, -stretch, stretch)
+	var car_distance := closest.length()
 	if car_distance < best_distance:
 		best = {"kind": "car", "id": "player_car"}
 	return best
@@ -366,7 +381,7 @@ func _process(_delta: float) -> void:
 				"world":
 					prompt = "[E] %s" % world.interactables[target.id].title
 				"car":
-					prompt = "[E] Drive the Red Comet"
+					prompt = "[E] Drive the " + car.vehicle_name
 	if player.boost_time > 0.0:
 		prompt = "ESPRESSO BOOST %ds  •  %s" % [ceili(player.boost_time), prompt]
 	var complete_count := missions.completed.count(true)
@@ -381,9 +396,14 @@ func open_character_dialogue(person_name: String) -> void:
 		npc.tag.hide()
 	for eye in speaker.eyes:
 		eye.scale.y = 1.0
-	portrait_camera.global_position = speaker.to_global(Vector3(0.73, 2.08, -4.81))
-	portrait_camera.look_at(speaker.to_global(Vector3(-2.03, 1.47, 0)))
+	var frame := speaker.global_transform.orthonormalized()
+	var center := speaker.head_root.to_global(Vector3(0,2.12,0)).y - speaker.global_position.y - 0.58
+	var distance := maxf(1.0, speaker.scale.y * (1.0 + speaker.neck_offset*0.32))
+	portrait_camera.global_position = frame * Vector3(0.73, center+0.61, -5.24*distance)
+	portrait_camera.look_at(frame * Vector3(-2.24*distance, center, 0))
 	portrait_camera.current = true
+	for vehicle in traffic:
+		vehicle.hide()
 	player.hide()
 	car.hide()
 	hud.root.hide()
@@ -429,7 +449,17 @@ func _on_dialogue_option(option: Dictionary) -> void:
 			dialogue.set_response(option.get("response", "…"))
 		"mission":
 			var mission_id: int = option.get("value", 0)
+			if not missions.can_start(mission_id):
+				dialogue.set_response("Finish your current job and the previous chapter first.")
+				return
 			dialogue.close()
+			if mission_id == 5:
+				if not owned_cars.has("bus"):
+					owned_cars.append("bus")
+				_select_vehicle("bus")
+				car.rotation = Vector3(0,-PI/2,0)
+				car.reset_car(Vector3(-53, 1.1, 60.5))
+				_enter_car()
 			missions.start_mission(mission_id)
 		"tutorial":
 			var content := DialogueContent.tutorial(option.get("value", "root"))
@@ -450,11 +480,15 @@ func _on_dialogue_option(option: Dictionary) -> void:
 			dialogue.set_response(response)
 
 func _apply_world_effect(action: String, option: Dictionary) -> String:
+	if missions.active_id == 5 and action in ["buy_car","select_car","unlock_hidden"]:
+		return "Finish Theo's route before changing vehicles."
 	var object_id: String = dialogue_context.get("id", "")
 	if world.interactables.has(object_id):
 		world.interactables[object_id].celebrate()
 	match action:
 		"start_bonus":
+			if missions.active_id >= 0:
+				return "Finish your current errand before entering the race."
 			if collected_cards.size() >= 7:
 				dialogue.close()
 				missions.start_mission(3)
@@ -532,13 +566,15 @@ func _discovery_reward(flag: String, text: String) -> String:
 
 func _select_vehicle(vehicle_id: String) -> void:
 	selected_car = vehicle_id
-	var defaults := {"comet": "e75b56", "cruiser": "459ec4", "rally": "efb94f", "launcher": "8c68b5"}
+	var defaults := {"comet": "e75b56", "cruiser": "459ec4", "rally": "efb94f", "launcher": "8c68b5", "bus": "ffb11d", "van": "72d7bc"}
 	car_color = defaults.get(vehicle_id, "e75b56")
 	car.apply_vehicle(vehicle_id)
 	_save_progress()
 
 func _on_dialogue_closed() -> void:
 	if portrait_camera.current:
+		for vehicle in traffic:
+			vehicle.show()
 		for npc in world.npcs.values():
 			npc.tag.show()
 		chase_camera.camera.current = true
@@ -609,7 +645,7 @@ func _load_progress() -> void:
 		return
 	cups = int(config.get_value("progress", "cups", 0))
 	collected_pickups = config.get_value("progress", "pickups", [])
-	_loaded_completed = config.get_value("progress", "missions", [false, false, false, false, false])
+	_loaded_completed = config.get_value("progress", "missions", [])
 	world_flags = config.get_value("progress", "world_flags", [])
 	car_color = config.get_value("progress", "car_color", "e75b56")
 	owned_cars = config.get_value("progress", "owned_cars", ["comet"])

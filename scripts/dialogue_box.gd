@@ -82,7 +82,7 @@ func open(speaker: String, text: String, options: Array, character: CartoonChara
 	panel.anchor_right = panel.anchor_left
 	panel.offset_left = -846 if portrait else -405
 	panel.offset_right = -36 if portrait else 405
-	panel.offset_top = -726 if portrait else -570
+	panel.offset_top = -762 if portrait else -728 if options.size() > 6 else -570
 	panel.offset_bottom = -153 if portrait else -24
 	active = true
 	speaker_label.text = speaker

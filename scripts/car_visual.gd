@@ -4,6 +4,18 @@ extends RefCounted
 const INK := Color("212039")
 const CHROME := Color("c7e3e9")
 
+static func dimensions(model: String) -> Vector3:
+	match model:
+		"bus": return Vector3(2.54, 2.6, 7.9)
+		"van": return Vector3(2.24, 2.14, 5.2)
+		_: return Vector3(2.1, 1.38, 4.1)
+
+static func axle(model: String) -> Vector2:
+	match model:
+		"bus": return Vector2(1.22, 2.59)
+		"van": return Vector2(1.09, 1.7)
+		_: return Vector2(1.05, 1.35)
+
 # Join chamfered horizontal sections (height, half width, front, rear).
 static func _shell(root: Node3D, sections: Array[Vector4], finish: Material) -> void:
 	var surface := SurfaceTool.new()
@@ -37,6 +49,9 @@ static func build(parent: Node3D, color: Color, model := "comet") -> void:
 	var paint := Toon.material(color).duplicate() as StandardMaterial3D
 	root.set_meta("paint", paint)
 	root.set_meta("model", model)
+	if model in ["bus", "van"]:
+		_fleet_body(root, paint, model)
+		return
 	_shell(root, [Vector4(-0.09,0.98,-1.96,1.98), Vector4(0.13,1.12,-2.09,2.09),
 		Vector4(0.48,1.11,-2.06,2.05),Vector4(0.61,0.98,-1.92,1.94)], paint)
 	var wagon := model == "cruiser"
@@ -72,7 +87,13 @@ static func build(parent: Node3D, color: Color, model := "comet") -> void:
 	var plate := Toon.label(root,"LATTE",Vector3(0,0.275,2.15),48,INK)
 	plate.pixel_size = 0.0028
 	plate.outline_size = 0
-	if model == "rally":
+	if model == "taxi":
+		Toon.box(root, Vector3(0.94, 0.32, 0.38), Vector3(0,1.53,0), Color("fff6b2"))
+		for side in [-1, 1]:
+			Toon.label(root, "TAXI", Vector3(0,1.54,0.2*side), 30, INK).rotation.y = PI if side < 0 else 0.0
+			for i in range(8):
+				Toon.box(root, Vector3(0.035,0.14,0.26), Vector3(side*1.12,0.34,i*0.26-0.91), INK if i%2 else Color.WHITE)
+	elif model == "rally":
 		for x in [-0.7,0.7]:
 			Toon.box(root,Vector3(0.09,0.4,0.16),Vector3(x,0.8,1.78),INK)
 		Toon.box(root,Vector3(2.2,0.12,0.36),Vector3(0,1,1.78),INK)
@@ -86,6 +107,50 @@ static func build(parent: Node3D, color: Color, model := "comet") -> void:
 		for x in [-0.17,0.17]:
 			Toon.box(root,Vector3(0.2,0.022,1.52),Vector3(x,roof+0.08,0.19),Color("ffedbb"))
 			Toon.box(root,Vector3(0.2,0.022,0.57),Vector3(x,0.61,1.65),Color("ffedbb"))
+
+static func _fleet_body(root: Node3D, paint: StandardMaterial3D, model: String) -> void:
+	var bus := model == "bus"
+	var size := dimensions(model)
+	var w := size.x / 2
+	var z := size.z / 2
+	var h := size.y
+	var glass := Color("366188")
+	var cab := -z + (1.32 if bus else 0.64)
+	_shell(root, [Vector4(-0.12,w-0.11,-z,z), Vector4(0.14,w,-z,z), Vector4(0.86,w,-z+0.05,z)], paint)
+	_shell(root, [Vector4(0.85,w,cab,z), Vector4(h-0.12,w-0.05,cab,z), Vector4(h,w-0.2,cab+0.09,z-0.12)], paint)
+	Toon.box(root, Vector3(size.x-0.14,0.13,z-cab), Vector3(0,h,(z+cab)/2), Color("fff0c9"))
+	Toon.box(root, Vector3(size.x-0.28,0.91,0.1), Vector3(0,1.49,cab), glass)
+	Toon.box(root, Vector3(0.08,0.91,0.14), Vector3(0,1.49,cab), INK)
+	Toon.box(root, Vector3(1.16,0.5,0.09), Vector3(0,0.45,-z), INK)
+	for y in [0.32,0.45,0.58]:
+		Toon.box(root, Vector3(1.02,0.04,0.12), Vector3(0,y,-z), CHROME)
+	for side in [-1,1]:
+		Toon.box(root, Vector3(size.x+0.1,0.2,0.22), Vector3(0,0.05,z*side), INK)
+		Toon.box(root, Vector3(0.1,0.14,size.z-0.36), Vector3(side*w,0.48,0), INK if bus else Color("f45354"))
+		Toon.box(root, Vector3(0.32,0.22,0.14), Vector3(side*(w-0.39),0.48,-z), Color("fff9ba"))
+		Toon.box(root, Vector3(0.24,0.41,0.12), Vector3(side*(w-0.32),0.53,z), Color("ed2350"))
+		Toon.box(root, Vector3(0.45,0.08,0.09), Vector3(side*(w+0.1),1.49,cab+0.16), INK)
+		Toon.box(root, Vector3(0.15,0.42,0.24), Vector3(side*(w+0.29),1.62,cab+0.16), INK)
+		Toon.box(root, Vector3(w-0.39,0.84,0.1), Vector3(side*0.48,1.52,z), glass)
+		var count := 7 if bus else 1
+		for i in range(count):
+			var pane := Toon.box(root, Vector3(0.12,0.85,0.78 if bus else 1.24), Vector3(side*(w-0.01),1.54,cab+0.56+i*0.9), glass)
+			Toon.box(pane, Vector3(0.14,0.11,0.73), Vector3(0,-0.23,0), Color("72cde2"))
+		var decal := Toon.label(root, "REDMOND RIDGE   •   07" if bus else "BYTE SIZE\nEXPRESS", Vector3(side*(w+0.04),0.85 if bus else 1.43,0.82), 36 if bus else 41, INK)
+		decal.rotation.y = side*PI/2
+		decal.outline_size = 0
+		if bus:
+			Toon.box(root, Vector3(0.1,0.09,z-cab), Vector3(side*w,1.06,(z+cab)/2), INK)
+			for lamp in [-1,1]:
+				Toon.cylinder(root,0.12,0.13,Vector3(lamp*0.94,2.24,z if side>0 else cab), Color("dd2645")).rotation.x = PI/2
+			var board := Toon.box(root, Vector3(1.56,0.37,0.1), Vector3(0,2.25,z if side>0 else cab), INK)
+			board.rotation.y = PI if side < 0 else 0.0
+			var sign_text := Toon.label(board,"SCHOOL BUS",Vector3(0,0,0.061),34,Color("ffdb55"))
+			sign_text.pixel_size = 0.006
+		else:
+			Toon.box(root, Vector3(0.06,1.33,0.1), Vector3(0,1.17,z+0.02), INK)
+	if not bus:
+		Toon.torus(root,0.23,0.48,Vector3(0,2.21,0.61), Color("ff72aa")).rotation.x = PI/2
 
 static func repaint(parent: Node3D, color: Color) -> void:
 	var paint: StandardMaterial3D = parent.get_node("Coachwork").get_meta("paint")
