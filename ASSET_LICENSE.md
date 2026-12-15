@@ -1,0 +1,25 @@
+# Art, audio, and likeness terms
+
+## Original assets
+
+Unless a file states otherwise, the original procedural models, visual designs, icon, dialogue, and synthesized audio in this repository are made available under **Creative Commons Attribution 4.0 International (CC BY 4.0)**:
+
+https://creativecommons.org/licenses/by/4.0/
+
+When reasonably practical, credit **“Redmond Runaround contributors”** and link to this repository.
+
+Godot Engine is separate third-party software licensed under its own license. Godot license notices are included by Godot's export process.
+
+## Names and likenesses
+
+The CC BY license covers copyright in the original character artwork. It does **not** grant independent publicity, privacy, endorsement, or personality rights in a real person's name or likeness. Anyone planning to distribute modified versions featuring recognizable cast members should obtain any permissions required for their use and jurisdiction.
+
+The character designs are cartoon interpretations created from profile references supplied for this project. Inclusion of a name does not imply that person's endorsement of the game.
+
+## Private references
+
+Source profile photographs are deliberately excluded from version control and exported packages. Do not commit them to `reference-photos/`, `private/`, or any other repository path. Consent documents and signing identities should also remain private.
+
+## Setting and businesses
+
+Redmond Runaround uses a mixture of broad geographic inspiration and fictional businesses. Byte Size Mart, The Cache Bar, Redmond Ridge School, Infinite Loop, Caffeine Cascade, and their signage are original fictional designs. The project does not use artwork, maps, music, logos, or dialogue from The Simpsons or The Simpsons: Hit & Run.

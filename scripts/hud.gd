@@ -1,0 +1,263 @@
+class_name GameHUD
+extends CanvasLayer
+
+signal start_requested
+signal pause_requested
+signal resume_requested
+
+var root: Control
+var game_layer: Control
+var title_overlay: Control
+var pause_overlay: Control
+var mission_label: Label
+var timer_label: Label
+var cups_label: Label
+var speed_label: Label
+var mode_label: Label
+var prompt_label: Label
+var dialog_panel: PanelContainer
+var dialog_title: Label
+var dialog_text: Label
+var progress_label: Label
+var minimap: TownMinimap
+var dialog_time := 0.0
+var started := false
+var paused_now := false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var layer := Control.new()
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layer)
+	root = layer
+	_build_game_hud()
+	_build_title()
+	_build_pause()
+
+func _build_game_hud() -> void:
+	game_layer = Control.new()
+	game_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	game_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(game_layer)
+	var brand := _panel(game_layer, Vector2(24, 22), Vector2(330, 105))
+	var brand_box := VBoxContainer.new()
+	brand_box.add_theme_constant_override("separation", -2)
+	brand.add_child(brand_box)
+	var title := _label(brand_box, "REDMOND RUNAROUND", 26, Color("fff0b5"))
+	title.add_theme_constant_override("outline_size", 2)
+	var sub := _label(brand_box, "A SMALL TOWN. A BIG TO-DO LIST.", 12, Color("80dfcf"))
+	cups_label = _label(brand_box, "☕ 0   •   0 / 3 MISSIONS", 16, Color.WHITE)
+
+	var mission_panel := _panel(game_layer, Vector2.ZERO, Vector2(460, 108))
+	mission_panel.anchor_left = 1.0
+	mission_panel.anchor_right = 1.0
+	mission_panel.offset_left = -484
+	mission_panel.offset_right = -24
+	mission_panel.offset_top = 22
+	mission_panel.offset_bottom = 130
+	var mission_box := VBoxContainer.new()
+	mission_panel.add_child(mission_box)
+	_label(mission_box, "CURRENT ERRAND", 12, Color("73d9ca"))
+	mission_label = _label(mission_box, "Explore Redmond", 19, Color("fff2c8"))
+	mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	timer_label = _label(mission_box, "", 16, Color("ffcf5a"))
+
+	minimap = TownMinimap.new()
+	minimap.anchor_top = 1.0
+	minimap.anchor_bottom = 1.0
+	minimap.offset_left = 24
+	minimap.offset_top = -234
+	minimap.offset_right = 234
+	minimap.offset_bottom = -24
+	game_layer.add_child(minimap)
+
+	var speed_panel := _panel(game_layer, Vector2.ZERO, Vector2(180, 92))
+	speed_panel.anchor_left = 1.0
+	speed_panel.anchor_right = 1.0
+	speed_panel.anchor_top = 1.0
+	speed_panel.anchor_bottom = 1.0
+	speed_panel.offset_left = -204
+	speed_panel.offset_right = -24
+	speed_panel.offset_top = -116
+	speed_panel.offset_bottom = -24
+	var speed_box := VBoxContainer.new()
+	speed_box.add_theme_constant_override("separation", -5)
+	speed_panel.add_child(speed_box)
+	speed_label = _label(speed_box, "ON FOOT", 25, Color("fff0b5"))
+	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mode_label = _label(speed_box, "WASD TO MOVE", 13, Color("80dfcf"))
+	mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	prompt_label = _label(game_layer, "", 18, Color.WHITE)
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.anchor_left = 0.5
+	prompt_label.anchor_right = 0.5
+	prompt_label.anchor_top = 1.0
+	prompt_label.anchor_bottom = 1.0
+	prompt_label.offset_left = -360
+	prompt_label.offset_right = 360
+	prompt_label.offset_top = -78
+	prompt_label.offset_bottom = -42
+	prompt_label.add_theme_color_override("font_shadow_color", Color("14263b"))
+	prompt_label.add_theme_constant_override("shadow_offset_x", 2)
+	prompt_label.add_theme_constant_override("shadow_offset_y", 2)
+
+	dialog_panel = _panel(game_layer, Vector2.ZERO, Vector2(660, 160))
+	dialog_panel.anchor_left = 0.5
+	dialog_panel.anchor_right = 0.5
+	dialog_panel.offset_left = -330
+	dialog_panel.offset_right = 330
+	dialog_panel.offset_top = 160
+	dialog_panel.offset_bottom = 310
+	var dialog_box := VBoxContainer.new()
+	dialog_panel.add_child(dialog_box)
+	dialog_title = _label(dialog_box, "", 25, Color("ffda62"))
+	dialog_text = _label(dialog_box, "", 19, Color.WHITE)
+	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialog_panel.hide()
+
+	var controls := _label(game_layer, "WASD / ARROWS  Move     E  Enter / Talk     SPACE  Jump / Handbrake     R  Recover     ESC  Pause", 13, Color("ecf4e9"))
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.anchor_left = 0.5
+	controls.anchor_right = 0.5
+	controls.anchor_top = 1.0
+	controls.anchor_bottom = 1.0
+	controls.offset_left = -390
+	controls.offset_right = 390
+	controls.offset_top = -31
+	controls.offset_bottom = -10
+
+func _build_title() -> void:
+	title_overlay = ColorRect.new()
+	title_overlay.color = Color("10263bf2")
+	title_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(title_overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title_overlay.add_child(center)
+	var panel := _panel(center, Vector2.ZERO, Vector2(720, 570))
+	panel.custom_minimum_size = Vector2(720, 570)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 17)
+	panel.add_child(box)
+	var eyebrow := _label(box, "WELCOME TO", 17, Color("79dfce"))
+	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var title := _label(box, "REDMOND\nRUNAROUND", 64, Color("fff0b5"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var subtitle := _label(box, "Coffee. Chaos. Questionable shortcuts.", 23, Color("ffffff"))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var description := _label(box, "Explore a cartoon Redmond on foot or behind the wheel.\nMeet the team, run three errands, and collect every coffee cup.", 18, Color("c9d8dc"))
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var start := Button.new()
+	start.text = "START YOUR ENGINE   →"
+	start.custom_minimum_size = Vector2(360, 60)
+	start.add_theme_font_size_override("font_size", 23)
+	start.add_theme_stylebox_override("normal", _style(Color("e65e58")))
+	start.add_theme_stylebox_override("hover", _style(Color("f47765")))
+	start.add_theme_stylebox_override("pressed", _style(Color("bd4549")))
+	start.pressed.connect(func(): start_requested.emit())
+	box.add_child(start)
+	start.grab_focus()
+	var controls := _label(box, "Keyboard + mouse  •  Controller supported\nOriginal characters, places, artwork and music", 14, Color("8faebb"))
+	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+func _build_pause() -> void:
+	pause_overlay = ColorRect.new()
+	pause_overlay.color = Color("10263bd9")
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(pause_overlay)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.add_child(center)
+	var panel := _panel(center, Vector2.ZERO, Vector2(500, 320))
+	panel.custom_minimum_size = Vector2(500, 320)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 22)
+	panel.add_child(box)
+	var title := _label(box, "PAUSED", 48, Color("fff0b5"))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var tip := _label(box, "The raccoons will wait for you.", 18, Color("c9d8dc"))
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var resume := Button.new()
+	resume.text = "KEEP RUNAROUNDING"
+	resume.custom_minimum_size = Vector2(330, 58)
+	resume.add_theme_font_size_override("font_size", 21)
+	resume.add_theme_stylebox_override("normal", _style(Color("3a9c86")))
+	resume.add_theme_stylebox_override("hover", _style(Color("52b69b")))
+	resume.pressed.connect(func(): resume_requested.emit())
+	box.add_child(resume)
+	resume.grab_focus()
+	pause_overlay.hide()
+
+func _panel(parent: Node, pos: Vector2, panel_size: Vector2) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.position = pos
+	panel.size = panel_size
+	panel.add_theme_stylebox_override("panel", _style(Color("142b40e8")))
+	parent.add_child(panel)
+	return panel
+
+func _style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(15)
+	style.content_margin_left = 18
+	style.content_margin_right = 18
+	style.content_margin_top = 13
+	style.content_margin_bottom = 13
+	style.border_color = Color("ffffff18")
+	style.set_border_width_all(1)
+	return style
+
+func _label(parent: Node, text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
+	return label
+
+func show_dialog(title: String, text: String) -> void:
+	dialog_title.text = title
+	dialog_text.text = text
+	dialog_panel.show()
+	dialog_panel.modulate.a = 1.0
+	dialog_time = 8.0
+
+func update_values(speed_kph: int, in_car: bool, cups: int, mission_text: String, time_left: float, complete_count: int, prompt: String) -> void:
+	cups_label.text = "☕ %d   •   %d / 3 MISSIONS" % [cups, complete_count]
+	mission_label.text = mission_text
+	timer_label.text = "%02d:%02d REMAINING" % [int(time_left) / 60, int(time_left) % 60] if time_left > 0 else "Talk to Eirini, Omotola or Zeke for an errand"
+	speed_label.text = "%d KM/H" % speed_kph if in_car else "ON FOOT"
+	mode_label.text = "SPACE: HANDBRAKE" if in_car else "SHIFT: SPRINT"
+	prompt_label.text = prompt
+
+func set_started() -> void:
+	started = true
+	title_overlay.hide()
+	game_layer.show()
+
+func set_pause(value: bool) -> void:
+	paused_now = value
+	pause_overlay.visible = value
+	if value:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _process(delta: float) -> void:
+	if dialog_time > 0 and not paused_now:
+		dialog_time -= delta
+		if dialog_time < 1.0:
+			dialog_panel.modulate.a = maxf(dialog_time, 0.0)
+		if dialog_time <= 0:
+			dialog_panel.hide()
+
+func _input(event: InputEvent) -> void:
+	if started and event.is_action_pressed("pause"):
+		if paused_now:
+			resume_requested.emit()
+		else:
+			pause_requested.emit()
+		get_viewport().set_input_as_handled()

@@ -1,0 +1,60 @@
+class_name TownMinimap
+extends Control
+
+var player_position := Vector3.ZERO
+var player_yaw := 0.0
+var roads: Array = []
+var targets: Array[Vector3] = []
+
+func _ready() -> void:
+	custom_minimum_size = Vector2(210, 210)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func map_point(pos: Vector3) -> Vector2:
+	return Vector2((pos.x + 130.0) / 260.0 * size.x, (pos.z + 105.0) / 230.0 * size.y)
+
+func _draw() -> void:
+	draw_style_box(_background(), Rect2(Vector2.ZERO, size))
+	var inner := Rect2(Vector2(8, 8), size - Vector2(16, 16))
+	draw_rect(inner, Color("789c70"))
+	# Water on the eastern edge.
+	var water_a := map_point(Vector3(95, 0, -55))
+	var water_b := map_point(Vector3(128, 0, 95))
+	draw_rect(Rect2(water_a, water_b - water_a), Color("48a9bf"))
+	for road in roads:
+		var a := map_point(Vector3(road.position.x, 0, road.position.y))
+		var b := map_point(Vector3(road.end.x, 0, road.end.y))
+		draw_rect(Rect2(a, b - a), Color("65717a"))
+	var landmarks := {
+		"M": Vector3(-48, 0, -24), "C": Vector3(40, 0, 26),
+		"S": Vector3(-35, 0, 84), "T": Vector3(40, 0, -88)
+	}
+	var font := get_theme_default_font()
+	for letter in landmarks:
+		var point := map_point(landmarks[letter])
+		draw_circle(point, 9, Color("182c40"))
+		draw_string(font, point + Vector2(-5, 5), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("fff2c9"))
+	for target in targets:
+		var point := map_point(target)
+		draw_circle(point, 6, Color("ffe057"))
+		draw_arc(point, 9, 0, TAU, 20, Color("182c40"), 2)
+	var player := map_point(player_position)
+	var forward := Vector2(-sin(player_yaw), -cos(player_yaw))
+	var right := Vector2(cos(player_yaw), -sin(player_yaw))
+	var points := PackedVector2Array([player + forward * 10, player - forward * 7 + right * 6, player - forward * 7 - right * 6])
+	draw_colored_polygon(points, Color("f05d5e"))
+	draw_arc(player, 11, 0, TAU, 24, Color.WHITE, 2)
+	draw_string(font, Vector2(13, 20), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
+func _background() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("13293ddd")
+	style.border_color = Color("f8e6ae")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(14)
+	style.shadow_color = Color(0, 0, 0, 0.25)
+	style.shadow_size = 5
+	return style
+
+func _process(_delta: float) -> void:
+	queue_redraw()

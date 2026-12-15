@@ -1,0 +1,31 @@
+; Redmond Runaround — Godot 4.x
+config_version=5
+
+[application]
+config/name="Redmond Runaround"
+config/description="A colorful open-town driving adventure in a cartoon Redmond."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://assets/icon.svg"
+
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=900
+window/size/window_width_override=1280
+window/size/window_height_override=800
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1
+environment/defaults/default_clear_color=Color(0.42, 0.76, 0.95, 1)
+
+[physics]
+common/physics_ticks_per_second=60
+3d/default_gravity=18.0
+
+[audio]
+default_bus_layout="res://assets/default_bus_layout.tres"

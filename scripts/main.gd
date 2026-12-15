@@ -1,0 +1,390 @@
+extends Node3D
+
+var world: RedmondWorld
+var player: ToonPlayer
+var car: ArcadeCar
+var chase_camera: ChaseCamera
+var missions: MissionManager
+var hud: GameHUD
+var traffic: Array[TrafficCar] = []
+var pickups: Array[TownPickup] = []
+var in_car := false
+var started := false
+var cups := 0
+var collected_pickups: Array = []
+var sound_player: AudioStreamPlayer
+var music_player: AudioStreamPlayer
+var muted := false
+var save_path := "user://progress.cfg"
+
+func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	_setup_input()
+	_build_environment()
+	world = RedmondWorld.new()
+	world.name = "Redmond"
+	add_child(world)
+	world.build()
+
+	car = ArcadeCar.new()
+	car.name = "PlayerCar"
+	car.position = Vector3(-31, 0.9, 0)
+	car.rotation.y = -PI * 0.5
+	add_child(car)
+
+	player = ToonPlayer.new()
+	player.name = "Colin"
+	player.position = Vector3(-40, 0.3, -5)
+	add_child(player)
+
+	chase_camera = ChaseCamera.new()
+	chase_camera.name = "ChaseCamera"
+	add_child(chase_camera)
+	chase_camera.set_target(player, false)
+	chase_camera.global_position = player.global_position + Vector3.UP * 2
+	player.camera_rig = chase_camera
+
+	missions = MissionManager.new()
+	missions.name = "Missions"
+	add_child(missions)
+	missions.announcement.connect(_on_announcement)
+	missions.completed_mission.connect(_on_mission_complete)
+
+	hud = GameHUD.new()
+	add_child(hud)
+	hud.start_requested.connect(start_game)
+	hud.pause_requested.connect(pause_game)
+	hud.resume_requested.connect(resume_game)
+	hud.minimap.roads = world.road_rects
+
+	_spawn_traffic()
+	_spawn_pickups()
+	_setup_audio()
+	_load_progress()
+	for i in range(3):
+		missions.completed[i] = bool(_loaded_completed[i]) if i < _loaded_completed.size() else false
+	player.controls_enabled = false
+	car.controls_enabled = false
+	_on_announcement("WELCOME TO REDMOND", "Find Eirini at Byte Size Mart for your first errand. Your red car is parked nearby!")
+
+func _build_environment() -> void:
+	var environment_node := WorldEnvironment.new()
+	var environment := Environment.new()
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("4c9ed0")
+	sky_material.sky_horizon_color = Color("c3e7e6")
+	sky_material.ground_bottom_color = Color("6a8a73")
+	sky_material.ground_horizon_color = Color("c3e7e6")
+	sky_material.sky_curve = 0.18
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("c6dcdf")
+	environment.ambient_light_energy = 0.3
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	environment.tonemap_exposure = 0.9
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("b6d7d4")
+	environment.fog_light_energy = 0.6
+	environment.fog_density = 0.0015
+	environment_node.environment = environment
+	add_child(environment_node)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_color = Color("fff0cf")
+	sun.light_energy = 0.55
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 150.0
+	add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-30, 145, 0)
+	fill.light_color = Color("9fcbd7")
+	fill.light_energy = 0.07
+	add_child(fill)
+
+func _spawn_traffic() -> void:
+	var loop: Array[Vector3] = [Vector3(-78, 0.2, -53), Vector3(78, 0.2, -53), Vector3(78, 0.2, 48), Vector3(-78, 0.2, 48)]
+	var inner: Array[Vector3] = [Vector3(2, 0.2, 2), Vector3(77, 0.2, 2), Vector3(77, 0.2, -52), Vector3(2, 0.2, -52)]
+	var colors := [Color("5a9fc5"), Color("efad4e"), Color("9173b5"), Color("61ae7f")]
+	for i in range(4):
+		var vehicle := TrafficCar.new()
+		vehicle.name = "Traffic%d" % i
+		vehicle.route = loop if i % 2 == 0 else inner
+		vehicle.route_index = (i + 1) % vehicle.route.size()
+		vehicle.position = vehicle.route[i % vehicle.route.size()]
+		vehicle.cruise_speed = 6.0 + i * 0.8
+		vehicle.player_car = car
+		add_child(vehicle)
+		vehicle.set_color(colors[i])
+		traffic.append(vehicle)
+
+func _spawn_pickups() -> void:
+	var positions := [
+		Vector3(-42, 0.2, -20), Vector3(-54, 0.2, -20), Vector3(39, 0.2, 21),
+		Vector3(-35, 0.2, 80), Vector3(-60, 0.2, 96), Vector3(35, 0.2, -82),
+		Vector3(48, 0.2, -66), Vector3(-95, 0.2, 26), Vector3(-104, 0.2, 45),
+		Vector3(96, 0.2, 30), Vector3(53, 0.2, 70), Vector3(-44, 0.2, 20),
+		Vector3(-44, 0.2, -79), Vector3(7, 0.2, 0), Vector3(80, 0.2, 34),
+		Vector3(-80, 0.2, -38), Vector3(0, 0.2, 48), Vector3(70, 0.2, -55),
+		Vector3(-13, 0.2, 50), Vector3(-70, 0.2, 7)
+	]
+	for i in range(positions.size()):
+		if collected_pickups.has(i):
+			continue
+		var pickup := TownPickup.new()
+		pickup.name = "CoffeeCup%02d" % i
+		pickup.position = positions[i]
+		pickup.set_meta("pickup_id", i)
+		add_child(pickup)
+		pickup.collected.connect(_on_pickup)
+		pickups.append(pickup)
+
+func _setup_audio() -> void:
+	sound_player = AudioStreamPlayer.new()
+	sound_player.volume_db = -7
+	add_child(sound_player)
+	music_player = AudioStreamPlayer.new()
+	music_player.volume_db = -17
+	add_child(music_player)
+	if ResourceLoader.exists("res://assets/audio/redmond_loop.wav"):
+		var music_stream := load("res://assets/audio/redmond_loop.wav") as AudioStreamWAV
+		music_stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		music_stream.loop_begin = 0
+		music_stream.loop_end = int(music_stream.get_length() * music_stream.mix_rate)
+		music_player.stream = music_stream
+		music_player.play()
+
+func start_game() -> void:
+	started = true
+	hud.set_started()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player.controls_enabled = not in_car
+	car.controls_enabled = in_car
+	chase_camera.input_enabled = true
+
+func pause_game() -> void:
+	if not started:
+		return
+	get_tree().paused = true
+	hud.set_pause(true)
+	chase_camera.input_enabled = false
+
+func resume_game() -> void:
+	get_tree().paused = false
+	hud.set_pause(false)
+	chase_camera.input_enabled = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not started or get_tree().paused:
+		return
+	if event.is_action_pressed("interact"):
+		if in_car:
+			_exit_car()
+		else:
+			var npc_name := _nearest_npc_name()
+			var npc_distance := _distance_to_npc(npc_name)
+			if not npc_name.is_empty() and npc_distance < 4.2 and npc_distance < player.global_position.distance_to(car.global_position):
+				missions.interact(npc_name)
+				_play_sound("talk")
+			elif player.global_position.distance_to(car.global_position) < 4.5:
+				_enter_car()
+	elif event.is_action_pressed("recover"):
+		if in_car:
+			car.reset_car()
+		else:
+			player.reset_to(player.last_safe_position + Vector3.UP)
+	elif event.is_action_pressed("horn") and in_car:
+		_play_sound("horn")
+	elif event.is_action_pressed("mute"):
+		muted = not muted
+		AudioServer.set_bus_mute(0, muted)
+		_on_announcement("AUDIO", "Muted" if muted else "Sound on")
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F11:
+		var mode := DisplayServer.window_get_mode()
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _enter_car() -> void:
+	in_car = true
+	player.set_active(false)
+	car.controls_enabled = true
+	chase_camera.set_target(car, true)
+	_play_sound("door")
+
+func _exit_car() -> void:
+	if car.linear_velocity.length() > 7.0:
+		_on_announcement("TOO FAST!", "Slow down before hopping out. Redmond's sidewalks thank you.")
+		return
+	in_car = false
+	car.controls_enabled = false
+	var exit_position := car.global_position + car.global_transform.basis.x * 2.8 + Vector3.UP * 0.5
+	player.reset_to(exit_position)
+	player.set_active(true)
+	chase_camera.set_target(player, false)
+	_play_sound("door")
+
+func _nearest_npc_name() -> String:
+	var nearest := ""
+	var distance := INF
+	for person_name in world.npcs:
+		var npc: CartoonCharacter = world.npcs[person_name]
+		var current := player.global_position.distance_to(npc.global_position)
+		if current < distance:
+			distance = current
+			nearest = person_name
+	return nearest
+
+func _distance_to_npc(person_name: String) -> float:
+	if person_name.is_empty():
+		return INF
+	return player.global_position.distance_to(world.npcs[person_name].global_position)
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(hud):
+		return
+	var prompt := ""
+	if started and not get_tree().paused:
+		if in_car:
+			prompt = "[E] Exit car" if car.linear_velocity.length() < 7.0 else "Slow down to exit"
+		else:
+			var person := _nearest_npc_name()
+			if not person.is_empty() and _distance_to_npc(person) < 4.2:
+				var role := "Start errand" if person in ["Eirini", "Omotola", "Zeke"] else "Say hello"
+				prompt = "[E] %s: %s" % [role, person]
+			elif player.global_position.distance_to(car.global_position) < 4.5:
+				prompt = "[E] Drive the red comet"
+	var complete_count := missions.completed.count(true)
+	hud.update_values(car.speed_kph() if in_car else 0, in_car, cups, missions.current_objective(), missions.time_left if missions.active_id >= 0 else 0.0, complete_count, prompt)
+	hud.minimap.player_position = car.global_position if in_car else player.global_position
+	hud.minimap.player_yaw = car.global_rotation.y if in_car else player.avatar.rotation.y
+	hud.minimap.targets = missions.target_positions()
+
+func _on_announcement(title: String, detail: String) -> void:
+	if is_instance_valid(hud):
+		hud.show_dialog(title, detail)
+
+func _on_mission_complete(_mission_id: int, reward: int) -> void:
+	cups += reward
+	_play_sound("success")
+	_save_progress()
+
+func _on_pickup(pickup: TownPickup) -> void:
+	cups += 1
+	collected_pickups.append(pickup.get_meta("pickup_id"))
+	pickups.erase(pickup)
+	_play_sound("pickup")
+	_save_progress()
+
+func _play_sound(sound_name: String) -> void:
+	var path := "res://assets/audio/%s.wav" % sound_name
+	if ResourceLoader.exists(path) and is_instance_valid(sound_player):
+		sound_player.stream = load(path)
+		sound_player.play()
+
+var _loaded_completed: Array = []
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load(save_path) != OK:
+		return
+	cups = int(config.get_value("progress", "cups", 0))
+	collected_pickups = config.get_value("progress", "pickups", [])
+	_loaded_completed = config.get_value("progress", "missions", [false, false, false])
+	# Rebuild pickups after discovering which ones were previously collected.
+	for pickup in pickups.duplicate():
+		if collected_pickups.has(pickup.get_meta("pickup_id")):
+			pickups.erase(pickup)
+			pickup.queue_free()
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.set_value("progress", "cups", cups)
+	config.set_value("progress", "pickups", collected_pickups)
+	config.set_value("progress", "missions", missions.completed)
+	config.save(save_path)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(hud):
+		stop_audio()
+		# Give the audio server one mixing interval to release WAV playbacks.
+		await get_tree().create_timer(0.1).timeout
+		get_tree().quit()
+
+func stop_audio() -> void:
+	# Stop WAV playback explicitly so engine shutdown releases it cleanly.
+	if is_instance_valid(sound_player):
+		sound_player.stop()
+	if is_instance_valid(music_player):
+		music_player.stop()
+	if is_instance_valid(car) and is_instance_valid(car.engine_player):
+		car.engine_player.stop()
+
+func _exit_tree() -> void:
+	stop_audio()
+	OS.delay_msec(100)
+	if is_instance_valid(sound_player):
+		sound_player.stream = null
+	if is_instance_valid(music_player):
+		music_player.stream = null
+
+func _setup_input() -> void:
+	_bind_keys("move_forward", [KEY_W, KEY_UP])
+	_bind_keys("move_back", [KEY_S, KEY_DOWN])
+	_bind_keys("move_left", [KEY_A, KEY_LEFT])
+	_bind_keys("move_right", [KEY_D, KEY_RIGHT])
+	_bind_keys("accelerate", [KEY_W, KEY_UP])
+	_bind_keys("reverse", [KEY_S, KEY_DOWN])
+	_bind_keys("steer_left", [KEY_A, KEY_LEFT])
+	_bind_keys("steer_right", [KEY_D, KEY_RIGHT])
+	_bind_keys("jump", [KEY_SPACE])
+	_bind_keys("handbrake", [KEY_SPACE])
+	_bind_keys("sprint", [KEY_SHIFT])
+	_bind_keys("interact", [KEY_E])
+	_bind_keys("recover", [KEY_R])
+	_bind_keys("horn", [KEY_H])
+	_bind_keys("mute", [KEY_M])
+	_bind_keys("pause", [KEY_ESCAPE])
+	_bind_button("jump", JOY_BUTTON_A)
+	_bind_button("handbrake", JOY_BUTTON_A)
+	_bind_button("sprint", JOY_BUTTON_RIGHT_SHOULDER)
+	_bind_button("interact", JOY_BUTTON_X)
+	_bind_button("recover", JOY_BUTTON_Y)
+	_bind_button("horn", JOY_BUTTON_B)
+	_bind_button("pause", JOY_BUTTON_START)
+	_bind_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
+	_bind_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
+	_bind_axis("move_forward", JOY_AXIS_LEFT_Y, -1.0)
+	_bind_axis("move_back", JOY_AXIS_LEFT_Y, 1.0)
+	_bind_axis("steer_left", JOY_AXIS_LEFT_X, -1.0)
+	_bind_axis("steer_right", JOY_AXIS_LEFT_X, 1.0)
+	_bind_axis("accelerate", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_bind_axis("reverse", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_bind_axis("camera_left", JOY_AXIS_RIGHT_X, -1.0)
+	_bind_axis("camera_right", JOY_AXIS_RIGHT_X, 1.0)
+	_bind_axis("camera_up", JOY_AXIS_RIGHT_Y, -1.0)
+	_bind_axis("camera_down", JOY_AXIS_RIGHT_Y, 1.0)
+
+func _bind_keys(action: StringName, keys: Array) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	for key in keys:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		InputMap.action_add_event(action, event)
+
+func _bind_button(action: StringName, button: JoyButton) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var event := InputEventJoypadButton.new()
+	event.button_index = button
+	InputMap.action_add_event(action, event)
+
+func _bind_axis(action: StringName, axis: JoyAxis, value: float) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = value
+	InputMap.action_add_event(action, event)

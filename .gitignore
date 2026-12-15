@@ -1,0 +1,26 @@
+# Godot
+.godot/
+.import/
+*.tmp
+
+# Builds
+build/
+dist/
+export/
+*.app/
+*.dmg
+*.zip
+
+# macOS
+.DS_Store
+
+# Private reference photos and signing material
+reference-photos/
+private/
+*.p12
+*.mobileprovision
+*.cer
+
+# Python tooling
+__pycache__/
+*.pyc

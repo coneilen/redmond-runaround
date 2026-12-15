@@ -1,0 +1,258 @@
+class_name RedmondWorld
+extends Node3D
+
+const ROAD_RECTS := [
+	Rect2(-90, -62, 180, 14),
+	Rect2(-90, -7, 180, 14),
+	Rect2(-90, 43, 180, 14),
+	Rect2(-87, -62, 14, 119),
+	Rect2(-7, -62, 14, 119),
+	Rect2(73, -62, 14, 119)
+]
+
+var npcs: Dictionary = {}
+var road_rects := ROAD_RECTS
+var rng := RandomNumberGenerator.new()
+
+func build() -> void:
+	rng.seed = 45105
+	_build_ground()
+	_build_roads()
+	_build_byte_size_mart()
+	_build_cache_bar()
+	_build_school()
+	_build_tech_campus()
+	_build_neighborhood()
+	_build_park_and_lake()
+	_build_street_props()
+	_build_cast()
+
+func _build_ground() -> void:
+	Toon.solid_box(self, Vector3(290, 1, 260), Vector3(0, -0.55, 5), Color("80bb72"))
+	Toon.box(self, Vector3(290, 0.15, 65), Vector3(0, -0.1, -113), Color("699d63"))
+
+func _build_roads() -> void:
+	var asphalt := Color("3d4a55")
+	var sidewalk := Color("b8b7aa")
+	for rect in ROAD_RECTS:
+		var horizontal: bool = rect.size.x > rect.size.y
+		Toon.box(self, Vector3(rect.size.x + (4 if horizontal else 0), 0.1, rect.size.y + (0 if horizontal else 4)), Vector3(rect.get_center().x, 0.015, rect.get_center().y), sidewalk)
+		Toon.box(self, Vector3(rect.size.x, 0.13, rect.size.y), Vector3(rect.get_center().x, 0.07, rect.get_center().y), asphalt)
+	for z in [-55.0, 0.0, 50.0]:
+		for x in range(-85, 90, 10):
+			if abs(x) < 9 or abs(x - 80) < 9 or abs(x + 80) < 9:
+				continue
+			Toon.box(self, Vector3(5, 0.025, 0.18), Vector3(x, 0.15, z), Color("f6d968"))
+	for x in [-80.0, 0.0, 80.0]:
+		for z in range(-57, 57, 10):
+			if abs(z) < 9 or abs(z - 50) < 9 or abs(z + 55) < 9:
+				continue
+			Toon.box(self, Vector3(0.18, 0.025, 5), Vector3(x, 0.15, z), Color("f6d968"))
+	# Crosswalks and cheerful red curb markers.
+	for x in [-80.0, 0.0, 80.0]:
+		for z in [-55.0, 0.0, 50.0]:
+			for offset in [-4.0, -2.0, 0.0, 2.0, 4.0]:
+				Toon.box(self, Vector3(1.0, 0.025, 4.5), Vector3(x + offset, 0.16, z + 9), Color("f5f0df"))
+
+func _build_byte_size_mart() -> void:
+	var shop := _open_store("ByteSizeMart", Vector3(-48, 0, -24), Vector2(26, 18), 0.0, Color("f4b94f"), Color("e75750"), "BYTE SIZE MART", "OPEN 25 HOURS  •  LOW PRICES-ish")
+	# Donut rooftop mascot and striped awning.
+	var donut := Toon.torus(shop, 1.15, 2.15, Vector3(-8, 10, 0), Color("f28ca6"))
+	donut.rotation.x = PI * 0.5
+	for i in range(8):
+		var sprinkle := Toon.box(donut, Vector3(0.08, 0.28, 0.08), Vector3(cos(i * 0.8) * 1.65, sin(i * 0.8) * 1.65, -0.2), [Color("fff1a6"), Color("71d9d0"), Color("ffffff")][i % 3])
+		sprinkle.rotation.z = i * 0.8
+	for i in range(9):
+		Toon.box(shop, Vector3(2.85, 0.2, 2.3), Vector3(-11.4 + i * 2.85, 5.4, 10), Color("f7e8ca") if i % 2 == 0 else Color("e75750"))
+	# Enterable shop: checkout, aisles and an unhelpful self-checkout.
+	Toon.solid_box(shop, Vector3(6, 1.2, 1.6), Vector3(7, 0.65, 4), Color("4f9a91"))
+	Toon.box(shop, Vector3(1.1, 1.1, 0.8), Vector3(7, 1.75, 4), Color("273b4b"))
+	Toon.label(shop, "HAVE A BYTE!", Vector3(7, 2.6, 3.5), 28, Color("fff4ce"))
+	for x in [-7.0, 0.0]:
+		Toon.solid_box(shop, Vector3(3.5, 2.3, 1.4), Vector3(x, 1.15, 0), Color("76a9bd"))
+		for y in [0.6, 1.3, 2.0]:
+			Toon.box(shop, Vector3(3.6, 0.09, 1.55), Vector3(x, y, 0), Color("f2e3bc"))
+	for i in range(12):
+		Toon.cylinder(shop, 0.16, 0.55, Vector3(-8.2 + (i % 4) * 0.8, 0.9 + (i / 4) * 0.7, -0.2), [Color("ef675d"), Color("71c99a"), Color("f5d254")][i % 3])
+	for x in range(-64, -31, 5):
+		Toon.box(self, Vector3(0.13, 0.025, 5.5), Vector3(x, 0.17, -9), Color("eee9d8"))
+
+func _build_cache_bar() -> void:
+	var bar := _open_store("CacheBar", Vector3(40, 0, 26), Vector2(25, 18), PI, Color("394c64"), Color("1c2938"), "THE CACHE BAR", "404: BEER NOT FOUND")
+	Toon.label(bar, "CASH  •  CACHE  •  HAPPY ACCIDENTS", Vector3(0, 6.5, 9.55), 29, Color("64e6d3"))
+	# Server-rack decor, taps and tiny tables.
+	Toon.solid_box(bar, Vector3(10, 1.25, 2), Vector3(0, 0.7, -5), Color("986445"))
+	for x in [-3.5, -1.2, 1.2, 3.5]:
+		Toon.cylinder(bar, 0.08, 0.7, Vector3(x, 1.65, -5), Color("e8d8a9"))
+		Toon.box(bar, Vector3(0.35, 0.18, 0.15), Vector3(x + 0.15, 1.9, -5), Color("e75d63"))
+	for x in [-7.0, 7.0]:
+		Toon.box(bar, Vector3(3, 4, 1.1), Vector3(x, 2, -7.5), Color("222e3d"))
+		for y in [0.8, 1.5, 2.2, 2.9, 3.6]:
+			Toon.box(bar, Vector3(2.5, 0.15, 0.08), Vector3(x, y, -6.9), Color("56c9bd"))
+	for x in [-6.0, 6.0]:
+		Toon.cylinder(bar, 1.1, 0.18, Vector3(x, 1.1, 2), Color("b78353"))
+		Toon.cylinder(bar, 0.15, 1.1, Vector3(x, 0.55, 2), Color("283a4d"))
+	# Outdoor patio with a drive-through shortcut behind the building.
+	for x in [29.0, 39.0, 49.0]:
+		Toon.cylinder(self, 1.1, 0.15, Vector3(x, 0.9, 10), Color("e6b86b"))
+		Toon.cylinder(self, 0.12, 0.9, Vector3(x, 0.45, 10), Color("324657"))
+
+func _open_store(node_name: String, pos: Vector3, footprint: Vector2, yaw: float, wall_color: Color, trim: Color, title: String, subtitle: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = node_name
+	root.position = pos
+	root.rotation.y = yaw
+	add_child(root)
+	var width := footprint.x
+	var depth := footprint.y
+	var height := 7.0
+	Toon.solid_box(root, Vector3(width, height, 0.5), Vector3(0, height / 2, -depth / 2), wall_color)
+	Toon.solid_box(root, Vector3(0.5, height, depth), Vector3(-width / 2, height / 2, 0), wall_color)
+	Toon.solid_box(root, Vector3(0.5, height, depth), Vector3(width / 2, height / 2, 0), wall_color)
+	var side_width := (width - 4.0) / 2.0
+	for side in [-1.0, 1.0]:
+		Toon.solid_box(root, Vector3(side_width, height, 0.45), Vector3(side * (2.0 + side_width / 2.0), height / 2, depth / 2), wall_color)
+		Toon.box(root, Vector3(side_width - 2.0, 2.7, 0.08), Vector3(side * (2.0 + side_width / 2.0), 2.9, depth / 2 + 0.25), Color("8bd3df"))
+	Toon.solid_box(root, Vector3(4.0, 1.6, 0.45), Vector3(0, 6.2, depth / 2), wall_color)
+	Toon.solid_box(root, Vector3(width + 1.0, 0.65, depth + 1.0), Vector3(0, 7.25, 0), trim)
+	Toon.box(root, Vector3(width, 0.6, 0.65), Vector3(0, 5.3, depth / 2 + 0.15), trim)
+	Toon.box(root, Vector3(width, 0.12, depth), Vector3(0, 0.13, 0), Color("e3d7b8"))
+	Toon.label(root, title, Vector3(0, 8.7, depth / 2 + 0.1), 67, Color("fff3c4"))
+	Toon.label(root, subtitle, Vector3(0, 7.65, depth / 2 + 0.2), 27, Color("ffffff"))
+	return root
+
+func _build_school() -> void:
+	var school := _open_store("RedmondRidgeSchool", Vector3(-35, 0, 84), Vector2(48, 22), PI, Color("c96f59"), Color("f0d9a7"), "REDMOND RIDGE SCHOOL", "HOME OF THE RESILIENT RACCOONS")
+	# Roof, clock and school bell.
+	Toon.box(school, Vector3(11, 4, 7), Vector3(0, 9.2, -2), Color("b85f4f"))
+	var roof := Toon.cylinder(school, 6.0, 3.0, Vector3(0, 12, -2), Color("385369"), 0.0)
+	roof.rotation.y = PI * 0.25
+	var clock := Toon.cylinder(school, 1.1, 0.18, Vector3(0, 9.5, 1.65), Color("fff5d9"))
+	clock.rotation.x = PI * 0.5
+	Toon.label(school, "R", Vector3(0, 9.5, 1.8), 60, Color("385369"))
+	Toon.solid_box(school, Vector3(8, 1.1, 2), Vector3(0, 0.6, 4), Color("668b8b"))
+	Toon.label(school, "WELCOME! PLEASE REBOOT QUIETLY", Vector3(0, 3.8, -10.6), 30, Color("fff3c4"))
+	# Flagpole and a raccoon-purple flag.
+	Toon.cylinder(self, 0.09, 9, Vector3(-5, 4.5, 67), Color("d6dedc"))
+	Toon.box(self, Vector3(3, 1.8, 0.08), Vector3(-3.5, 7.8, 67), Color("725ba7"))
+	Toon.label(self, "R", Vector3(-3.5, 7.8, 66.94), 60, Color.WHITE).rotation.y = PI
+	# Playground behind the school.
+	for x in [-66.0, -54.0]:
+		Toon.cylinder(self, 0.12, 4.0, Vector3(x, 2, 104), Color("e2b640"))
+	Toon.box(self, Vector3(13, 0.16, 0.18), Vector3(-60, 3.8, 104), Color("e2b640"))
+	for x in [-63.0, -57.0]:
+		Toon.box(self, Vector3(0.08, 2.6, 0.08), Vector3(x, 2.4, 104), Color("e5e1ce"))
+		Toon.box(self, Vector3(1.4, 0.15, 0.6), Vector3(x, 1.1, 104), Color("e95f59"))
+	Toon.box(self, Vector3(6, 0.25, 2), Vector3(-42, 2.6, 104), Color("61a2b4")).rotation.z = -0.32
+	Toon.label(self, "RACCOON COUNTRY", Vector3(-35, 4.5, 67), 48, Color("fff0b6")).rotation.y = PI
+
+func _build_tech_campus() -> void:
+	_building(Vector3(40, 0, -88), Vector3(50, 12, 24), Color("d9e2dd"), Color("32677c"), "INFINITE LOOP", "A CAMPUS OF INNOVATIVE INNOVATION", 0.0)
+	for x in [22.0, 31.0, 40.0, 49.0, 58.0]:
+		Toon.box(self, Vector3(6.5, 5.5, 0.15), Vector3(x, 5.2, -75.85), Color("78c8d5"))
+		Toon.box(self, Vector3(0.15, 5.5, 0.22), Vector3(x, 5.2, -75.7), Color("f3eee0"))
+	# An original loop sculpture in the campus courtyard.
+	var loop := Toon.torus(self, 2.5, 3.1, Vector3(40, 4, -66), Color("51baa9"))
+	loop.rotation.x = PI * 0.5
+	Toon.cylinder(self, 1.6, 0.5, Vector3(40, 0.25, -66), Color("e3d9bc"))
+
+func _building(pos: Vector3, size: Vector3, color: Color, trim: Color, title: String, subtitle: String = "", yaw: float = 0.0) -> Node3D:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	add_child(root)
+	Toon.solid_box(root, size, Vector3(0, size.y / 2, 0), color)
+	Toon.box(root, Vector3(size.x + 0.8, 0.6, size.z + 0.8), Vector3(0, size.y + 0.25, 0), trim)
+	Toon.box(root, Vector3(3.0, 3.8, 0.15), Vector3(0, 1.9, size.z / 2 + 0.1), trim)
+	for x in range(-int(size.x / 2) + 3, int(size.x / 2) - 1, 6):
+		if abs(x) < 3:
+			continue
+		Toon.box(root, Vector3(3.3, 2.4, 0.12), Vector3(x, size.y * 0.6, size.z / 2 + 0.08), Color("91d4df"))
+	if not title.is_empty():
+		Toon.label(root, title, Vector3(0, size.y + 1.5, size.z / 2 + 0.2), 54, Color("fff3c4"))
+	if not subtitle.is_empty():
+		Toon.label(root, subtitle, Vector3(0, size.y - 0.2, size.z / 2 + 0.2), 25, Color("ffffff"))
+	return root
+
+func _build_neighborhood() -> void:
+	var house_colors := [Color("e9ad73"), Color("88b7b0"), Color("d88983"), Color("d6c176")]
+	var spots := [Vector3(48, 0, 81), Vector3(75, 0, 88), Vector3(49, 0, 108), Vector3(-105, 0, -34), Vector3(-107, 0, -78), Vector3(105, 0, -84)]
+	for i in range(spots.size()):
+		var pos: Vector3 = spots[i]
+		_building(pos, Vector3(16, 6, 13), house_colors[i % house_colors.size()], Color("f3e7cc"), "", "", PI if pos.z > 50 else 0.0)
+		var roof := Toon.cylinder(self, 10, 4, pos + Vector3(0, 8, 0), Color("485668"), 0.0)
+		roof.rotation.y = PI * 0.25
+		Toon.box(self, Vector3(3, 0.12, 12), pos + Vector3(0, 0.1, 11), Color("bbb6a6"))
+	_building(Vector3(-42, 0, 27), Vector3(24, 8, 17), Color("9a80b3"), Color("e4cfab"), "CAFFEINE CASCADE", "COFFEE  •  CLOUD  •  MORE COFFEE", PI)
+	_building(Vector3(-43, 0, -88), Vector3(25, 7, 18), Color("e0a564"), Color("5f8d7c"), "SAMMAMISH CYCLES", "TWO WHEELS. ZERO MEETINGS.", 0.0)
+
+func _tree(pos: Vector3, scale_factor: float = 1.0) -> void:
+	Toon.cylinder(self, 0.35 * scale_factor, 3.5 * scale_factor, pos + Vector3(0, 1.75 * scale_factor, 0), Color("79573d"))
+	Toon.cylinder(self, 2.4 * scale_factor, 5.0 * scale_factor, pos + Vector3(0, 5.0 * scale_factor, 0), Color("397957"), 0.0)
+	Toon.cylinder(self, 1.8 * scale_factor, 4.0 * scale_factor, pos + Vector3(0, 7.0 * scale_factor, 0), Color("489368"), 0.0)
+
+func _build_park_and_lake() -> void:
+	Toon.box(self, Vector3(35, 0.08, 83), Vector3(-109, 0.08, 23), Color("72aa65"))
+	Toon.label(self, "MARYMOOR MEADOWS", Vector3(-94, 3.5, 17), 49, Color("fff1b5")).rotation.y = PI * 0.5
+	for i in range(25):
+		var pos := Vector3(rng.randf_range(-124, -95), 0, rng.randf_range(-15, 105))
+		_tree(pos, rng.randf_range(0.65, 1.25))
+	# Lake and a chunky pedestrian pier.
+	Toon.box(self, Vector3(34, 0.12, 150), Vector3(111, 0.11, 20), Color("4aabc2"))
+	for z in range(-50, 91, 12):
+		Toon.box(self, Vector3(32, 0.025, 0.25), Vector3(111, 0.19, z), Color("80d3d6"))
+	Toon.box(self, Vector3(25, 0.3, 3), Vector3(98, 0.35, 30), Color("b88b5c"))
+	Toon.label(self, "LAKE SAMMAMISH", Vector3(95, 3, 31), 46, Color("e9fbff")).rotation.y = -PI * 0.5
+	for i in range(8):
+		_tree(Vector3(94 + rng.randf_range(-2, 2), 0, -62 + i * 20), 0.8)
+
+func _streetlight(pos: Vector3) -> void:
+	Toon.cylinder(self, 0.1, 5.5, pos + Vector3(0, 2.75, 0), Color("344a58"))
+	Toon.box(self, Vector3(1.2, 0.18, 0.45), pos + Vector3(0.45, 5.4, 0), Color("344a58"))
+	Toon.box(self, Vector3(0.75, 0.12, 0.38), pos + Vector3(0.75, 5.28, 0), Color("ffe7a0"))
+
+func _build_street_props() -> void:
+	for x in [-70.0, -25.0, 25.0, 70.0]:
+		for z in [-65.0, 10.0, 60.0]:
+			_streetlight(Vector3(x, 0, z))
+	# Parking, road signs, benches and cartoon traffic cones.
+	for pos in [Vector3(-88, 0, 28), Vector3(-88, 0, 43), Vector3(89, 0, 12)]:
+		Toon.box(self, Vector3(3, 0.45, 0.8), pos + Vector3(0, 0.65, 0), Color("b47e52"))
+		Toon.box(self, Vector3(3, 0.8, 0.2), pos + Vector3(0, 1.15, 0.3), Color("b47e52"))
+		Toon.box(self, Vector3(0.2, 0.7, 0.6), pos + Vector3(-1, 0.3, 0), Color("344a58"))
+		Toon.box(self, Vector3(0.2, 0.7, 0.6), pos + Vector3(1, 0.3, 0), Color("344a58"))
+	for pos in [Vector3(-13, 0, 8), Vector3(14, 0, 8), Vector3(66, 0, -48), Vector3(-67, 0, 39)]:
+		Toon.cylinder(self, 0.35, 1.0, pos + Vector3(0, 0.5, 0), Color("ed764c"), 0.08)
+		Toon.cylinder(self, 0.23, 0.2, pos + Vector3(0, 0.45, 0), Color("fff2d6"))
+	var sign := Toon.label(self, "REDMOND\nCity of Very Good Drivers", Vector3(-75, 4.5, 38), 39, Color("fff2c0"))
+	sign.rotation.y = PI
+	Toon.box(self, Vector3(7.5, 3.6, 0.3), Vector3(-75, 3.8, 38.2), Color("477f6d"))
+	Toon.cylinder(self, 0.12, 3.5, Vector3(-75, 1.75, 38.2), Color("40505a"))
+
+func _build_cast() -> void:
+	var placements := {
+		"Eirini": [Vector3(-42, 0.2, -11), PI],
+		"Zeke": [Vector3(34, 0.2, 12), 0.0],
+		"Omotola": [Vector3(-30, 0.2, 67), 0.0],
+		"Adhiraj": [Vector3(29, 0.2, -70), PI],
+		"Adrien": [Vector3(-92, 0.2, 20), PI * 0.5],
+		"Andrew": [Vector3(57, 0.2, 64), PI],
+		"Axel": [Vector3(-58, 0.2, -11), PI],
+		"Camilo": [Vector3(52, 0.2, -70), PI],
+		"Elsy": [Vector3(-47, 0.2, 67), 0.0],
+		"Eric": [Vector3(47, 0.2, 12), 0.0],
+		"Jaimin": [Vector3(12, 0.2, 12), PI],
+		"Tola": [Vector3(-91, 0.2, 45), PI * 0.5]
+	}
+	for person_name in placements:
+		var npc := CartoonCharacter.new()
+		npc.name = person_name + "NPC"
+		add_child(npc)
+		npc.configure(CastData.by_name(person_name))
+		npc.position = placements[person_name][0]
+		npc.rotation.y = placements[person_name][1]
+		npcs[person_name] = npc
+
+func _process(delta: float) -> void:
+	for npc in npcs.values():
+		npc.animate(delta, 0.0)
