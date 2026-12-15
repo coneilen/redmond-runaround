@@ -23,6 +23,7 @@ var minimap: TownMinimap
 var dialog_time := 0.0
 var started := false
 var paused_now := false
+var dialogue_open := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -255,6 +256,8 @@ func _process(delta: float) -> void:
 			dialog_panel.hide()
 
 func _input(event: InputEvent) -> void:
+	if dialogue_open:
+		return
 	if started and event.is_action_pressed("pause"):
 		if paused_now:
 			resume_requested.emit()

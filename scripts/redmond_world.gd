@@ -11,8 +11,16 @@ const ROAD_RECTS := [
 ]
 
 var npcs: Dictionary = {}
+var interactables: Dictionary = {}
 var road_rects := ROAD_RECTS
 var rng := RandomNumberGenerator.new()
+var loop_sculpture: MeshInstance3D
+var loop_spin_time := 0.0
+var raccoon: Node3D
+var raccoon_excited := 0.0
+var skipping_stone: MeshInstance3D
+var stone_origin := Vector3.ZERO
+var stone_time := 0.0
 
 func build() -> void:
 	rng.seed = 45105
@@ -26,6 +34,7 @@ func build() -> void:
 	_build_park_and_lake()
 	_build_street_props()
 	_build_cast()
+	_build_interactions()
 
 func _build_ground() -> void:
 	Toon.solid_box(self, Vector3(290, 1, 260), Vector3(0, -0.55, 5), Color("80bb72"))
@@ -152,8 +161,8 @@ func _build_tech_campus() -> void:
 		Toon.box(self, Vector3(6.5, 5.5, 0.15), Vector3(x, 5.2, -75.85), Color("78c8d5"))
 		Toon.box(self, Vector3(0.15, 5.5, 0.22), Vector3(x, 5.2, -75.7), Color("f3eee0"))
 	# An original loop sculpture in the campus courtyard.
-	var loop := Toon.torus(self, 2.5, 3.1, Vector3(40, 4, -66), Color("51baa9"))
-	loop.rotation.x = PI * 0.5
+	loop_sculpture = Toon.torus(self, 2.5, 3.1, Vector3(40, 4, -66), Color("51baa9"))
+	loop_sculpture.rotation.x = PI * 0.5
 	Toon.cylinder(self, 1.6, 0.5, Vector3(40, 0.25, -66), Color("e3d9bc"))
 
 func _building(pos: Vector3, size: Vector3, color: Color, trim: Color, title: String, subtitle: String = "", yaw: float = 0.0) -> Node3D:
@@ -253,6 +262,84 @@ func _build_cast() -> void:
 		npc.rotation.y = placements[person_name][1]
 		npcs[person_name] = npc
 
+func _add_interaction(interaction_id: String, title: String, pos: Vector3, accent: Color = Color("ffda62")) -> void:
+	var interaction := WorldInteractable.new()
+	interaction.name = interaction_id.to_pascal_case()
+	interaction.interaction_id = interaction_id
+	interaction.title = title
+	interaction.accent = accent
+	interaction.position = pos
+	add_child(interaction)
+	interactables[interaction_id] = interaction
+
+func _build_interactions() -> void:
+	# Existing fixtures become useful, discoverable interactions rather than set dressing.
+	_add_interaction("checkout", "Use self-checkout", Vector3(-41, 0.2, -17), Color("73d9ca"))
+	Toon.box(self, Vector3(1.0, 0.8, 0.12), Vector3(-41, 2.0, -19.5), Color("73d9ca"))
+	_add_interaction("wifi", "Inspect the Wi-Fi", Vector3(48, 0.2, 12), Color("63e0d0"))
+	Toon.box(self, Vector3(1.0, 0.65, 0.75), Vector3(48, 0.6, 12.6), Color("253c50"))
+	for x in [47.75, 48.0, 48.25]:
+		Toon.sphere(self, 0.055, Vector3(x, 0.7, 12.18), Color("63e0d0"))
+	_add_interaction("bell", "Ring the school bell", Vector3(-17, 0.2, 66), Color("f7d34e"))
+	Toon.cylinder(self, 0.09, 3.2, Vector3(-17, 1.6, 66.6), Color("586875"))
+	Toon.cylinder(self, 0.48, 0.65, Vector3(-17, 2.85, 66.6), Color("e4b94e"), 0.25)
+	_add_interaction("loop", "Inspect Infinite Loop", Vector3(44, 0.2, -66), Color("63e0b0"))
+	_add_interaction("coffee", "Order an espresso", Vector3(-42, 0.2, 16), Color("f2a4c3"))
+	Toon.box(self, Vector3(1.2, 1.6, 0.9), Vector3(-42, 0.95, 16.7), Color("394d5c"))
+	Toon.cylinder(self, 0.25, 0.5, Vector3(-42, 0.7, 16.1), Color("f3e6c9"))
+	_add_interaction("bike", "Use the paint stand", Vector3(-43, 0.2, -75), Color("ef8c70"))
+	Toon.box(self, Vector3(1.8, 0.15, 0.4), Vector3(-43, 1.5, -75.7), Color("e95f59"))
+	for x in [-43.7, -42.3]:
+		Toon.cylinder(self, 0.08, 1.5, Vector3(x, 0.75, -75.7), Color("4a5b67"))
+	_build_raccoon()
+	_add_interaction("raccoon", "Talk to the raccoon", Vector3(-99, 0.2, 30), Color("c6b3e5"))
+	_add_interaction("lake", "Visit the pier", Vector3(96, 0.2, 30), Color("82e1ed"))
+	skipping_stone = Toon.sphere(self, 0.25, Vector3(96, 0.55, 30.4), Color("b9b7a7"), Vector3(1.3, 0.5, 1.0))
+	stone_origin = skipping_stone.position
+	_add_interaction("sign", "Read the town sign", Vector3(-75, 0.2, 35), Color("fff0b5"))
+
+func _build_raccoon() -> void:
+	raccoon = Node3D.new()
+	raccoon.position = Vector3(-99, 0.25, 30)
+	add_child(raccoon)
+	var fur := Color("777d80")
+	var dark := Color("2e3840")
+	Toon.sphere(raccoon, 0.48, Vector3(0, 0.65, 0), fur, Vector3(0.8, 1.0, 1.25))
+	Toon.sphere(raccoon, 0.38, Vector3(0, 1.1, -0.35), fur)
+	Toon.box(raccoon, Vector3(0.62, 0.18, 0.12), Vector3(0, 1.16, -0.67), dark)
+	for side in [-1.0, 1.0]:
+		Toon.sphere(raccoon, 0.13, Vector3(side * 0.26, 1.4, -0.3), dark)
+		Toon.sphere(raccoon, 0.055, Vector3(side * 0.15, 1.18, -0.75), Color("fff1b5"))
+	Toon.sphere(raccoon, 0.09, Vector3(0, 1.0, -0.74), dark)
+	var tail := Toon.cylinder(raccoon, 0.18, 1.1, Vector3(0, 0.7, 0.75), fur)
+	tail.rotation.x = -0.65
+	for z in [0.6, 0.9, 1.15]:
+		Toon.sphere(raccoon, 0.19, Vector3(0, 0.72 + (z - 0.6) * 0.5, z), dark, Vector3(1, 0.65, 0.5))
+
+func excite_raccoons() -> void:
+	raccoon_excited = 4.0
+
+func spin_loop() -> void:
+	loop_spin_time = 5.0
+
+func skip_stone() -> void:
+	stone_time = 1.6
+
 func _process(delta: float) -> void:
 	for npc in npcs.values():
 		npc.animate(delta, 0.0)
+	if loop_spin_time > 0.0:
+		loop_spin_time -= delta
+		loop_sculpture.rotation.z += delta * 4.0
+	if raccoon_excited > 0.0:
+		raccoon_excited -= delta
+		raccoon.position.y = 0.25 + absf(sin(raccoon_excited * 7.0)) * 0.8
+		raccoon.rotation.y += delta * 5.0
+	else:
+		raccoon.position.y = lerpf(raccoon.position.y, 0.25, delta * 8.0)
+	if stone_time > 0.0:
+		stone_time -= delta
+		var progress := 1.0 - stone_time / 1.6
+		skipping_stone.position = stone_origin + Vector3(progress * 13.0, absf(sin(progress * PI * 3.0)) * 0.65, 0)
+		if stone_time <= 0.0:
+			skipping_stone.position = stone_origin

@@ -68,6 +68,13 @@ for i in range(int(RATE * 0.38)):
     horn.append((math.sin(TAU * 370 * t) + 0.7 * math.sin(TAU * 466 * t)) * 0.22 * envelope)
 write_wav("horn", horn)
 
+bell = []
+for i in range(int(RATE * 1.2)):
+    t = i / RATE
+    envelope = min(1, t / 0.008) * math.exp(-t * 3.2)
+    bell.append((math.sin(TAU * 740 * t) + 0.45 * math.sin(TAU * 1110 * t) + 0.2 * math.sin(TAU * 1776 * t)) * 0.24 * envelope)
+write_wav("bell", bell)
+
 # A 16-second, 120 BPM original loop: two cheerful eight-bar phrases.
 beat = 0.5
 melody = [
@@ -98,4 +105,4 @@ for step in range(32):
         envelope = 1 - j / (0.055 * RATE)
         music[start + j] += rng.uniform(-1, 1) * 0.026 * envelope
 write_wav("redmond_loop", music)
-print(f"Generated 7 original WAV files in {OUT}")
+print(f"Generated 8 original WAV files in {OUT}")

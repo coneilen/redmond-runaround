@@ -6,6 +6,12 @@ var car: ArcadeCar
 var chase_camera: ChaseCamera
 var missions: MissionManager
 var hud: GameHUD
+var dialogue: DialogueBox
+var intro: IntroDirector
+var intro_enabled := true
+var dialogue_context: Dictionary = {}
+var world_flags: Array = []
+var car_color := "e75b56"
 var traffic: Array[TrafficCar] = []
 var pickups: Array[TownPickup] = []
 var in_car := false
@@ -57,6 +63,11 @@ func _ready() -> void:
 	hud.resume_requested.connect(resume_game)
 	hud.minimap.roads = world.road_rects
 
+	dialogue = DialogueBox.new()
+	dialogue.option_chosen.connect(_on_dialogue_option)
+	dialogue.closed.connect(_on_dialogue_closed)
+	add_child(dialogue)
+
 	_spawn_traffic()
 	_spawn_pickups()
 	_setup_audio()
@@ -65,7 +76,14 @@ func _ready() -> void:
 		missions.completed[i] = bool(_loaded_completed[i]) if i < _loaded_completed.size() else false
 	player.controls_enabled = false
 	car.controls_enabled = false
-	_on_announcement("WELCOME TO REDMOND", "Find Eirini at Byte Size Mart for your first errand. Your red car is parked nearby!")
+	_on_announcement("WELCOME TO REDMOND", "Talk to Eirini at Byte Size Mart and choose an errand. Every character can explain the controls!")
+	if intro_enabled:
+		hud.root.hide()
+		intro = IntroDirector.new()
+		intro.finished.connect(_on_intro_finished)
+		add_child(intro)
+	else:
+		play_music()
 
 func _build_environment() -> void:
 	var environment_node := WorldEnvironment.new()
@@ -154,7 +172,17 @@ func _setup_audio() -> void:
 		music_stream.loop_begin = 0
 		music_stream.loop_end = int(music_stream.get_length() * music_stream.mix_rate)
 		music_player.stream = music_stream
+
+func play_music() -> void:
+	if is_instance_valid(music_player) and music_player.stream and not music_player.playing:
 		music_player.play()
+
+func _on_intro_finished() -> void:
+	chase_camera.camera.current = true
+	hud.root.show()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	play_music()
+	intro = null
 
 func start_game() -> void:
 	started = true
@@ -178,19 +206,22 @@ func resume_game() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not started or get_tree().paused:
+	if not started or get_tree().paused or (is_instance_valid(intro) and intro.active):
 		return
 	if event.is_action_pressed("interact"):
 		if in_car:
 			_exit_car()
 		else:
-			var npc_name := _nearest_npc_name()
-			var npc_distance := _distance_to_npc(npc_name)
-			if not npc_name.is_empty() and npc_distance < 4.2 and npc_distance < player.global_position.distance_to(car.global_position):
-				missions.interact(npc_name)
-				_play_sound("talk")
-			elif player.global_position.distance_to(car.global_position) < 4.5:
-				_enter_car()
+			var target := _nearest_interaction_target()
+			match target.get("kind", ""):
+				"npc":
+					open_character_dialogue(target.id)
+					_play_sound("talk")
+				"world":
+					open_world_dialogue(target.id)
+					_play_sound("talk")
+				"car":
+					_enter_car()
 	elif event.is_action_pressed("recover"):
 		if in_car:
 			car.reset_car()
@@ -225,6 +256,26 @@ func _exit_car() -> void:
 	chase_camera.set_target(player, false)
 	_play_sound("door")
 
+func _nearest_interaction_target() -> Dictionary:
+	var best: Dictionary = {}
+	var best_distance := 4.5
+	for person_name in world.npcs:
+		var npc: CartoonCharacter = world.npcs[person_name]
+		var distance := player.global_position.distance_to(npc.global_position)
+		if distance < minf(4.2, best_distance):
+			best_distance = distance
+			best = {"kind": "npc", "id": person_name}
+	for interaction_id in world.interactables:
+		var interaction: WorldInteractable = world.interactables[interaction_id]
+		var distance := player.global_position.distance_to(interaction.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			best = {"kind": "world", "id": interaction_id}
+	var car_distance := player.global_position.distance_to(car.global_position)
+	if car_distance < best_distance:
+		best = {"kind": "car", "id": "player_car"}
+	return best
+
 func _nearest_npc_name() -> String:
 	var nearest := ""
 	var distance := INF
@@ -249,17 +300,123 @@ func _process(_delta: float) -> void:
 		if in_car:
 			prompt = "[E] Exit car" if car.linear_velocity.length() < 7.0 else "Slow down to exit"
 		else:
-			var person := _nearest_npc_name()
-			if not person.is_empty() and _distance_to_npc(person) < 4.2:
-				var role := "Start errand" if person in ["Eirini", "Omotola", "Zeke"] else "Say hello"
-				prompt = "[E] %s: %s" % [role, person]
-			elif player.global_position.distance_to(car.global_position) < 4.5:
-				prompt = "[E] Drive the red comet"
+			var target := _nearest_interaction_target()
+			match target.get("kind", ""):
+				"npc":
+					prompt = "[E] Talk to %s" % target.id
+				"world":
+					prompt = "[E] %s" % world.interactables[target.id].title
+				"car":
+					prompt = "[E] Drive the Red Comet"
+	if player.boost_time > 0.0:
+		prompt = "ESPRESSO BOOST %ds  •  %s" % [ceili(player.boost_time), prompt]
 	var complete_count := missions.completed.count(true)
 	hud.update_values(car.speed_kph() if in_car else 0, in_car, cups, missions.current_objective(), missions.time_left if missions.active_id >= 0 else 0.0, complete_count, prompt)
 	hud.minimap.player_position = car.global_position if in_car else player.global_position
 	hud.minimap.player_yaw = car.global_rotation.y if in_car else player.avatar.rotation.y
 	hud.minimap.targets = missions.target_positions()
+
+func open_character_dialogue(person_name: String) -> void:
+	dialogue_context = {"kind": "character", "id": person_name}
+	var content := DialogueContent.character(person_name, missions.active_id, missions.completed)
+	_open_dialogue(content)
+
+func open_world_dialogue(interaction_id: String) -> void:
+	dialogue_context = {"kind": "world", "id": interaction_id}
+	_open_dialogue(DialogueContent.world(interaction_id))
+
+func _open_dialogue(content: Dictionary) -> void:
+	player.controls_enabled = false
+	car.controls_enabled = false
+	chase_camera.input_enabled = false
+	hud.dialogue_open = true
+	get_tree().paused = true
+	dialogue.open(content.speaker, content.text, content.options)
+
+func _on_dialogue_option(option: Dictionary) -> void:
+	var action: String = option.get("action", "close")
+	match action:
+		"close":
+			dialogue.close()
+		"chat":
+			dialogue.set_response(option.get("response", "…"))
+		"mission":
+			var mission_id: int = option.get("value", 0)
+			dialogue.close()
+			missions.start_mission(mission_id)
+		"tutorial":
+			var content := DialogueContent.tutorial(option.get("value", "root"))
+			dialogue.set_response(content.text)
+			dialogue.set_options(content.options)
+		"back":
+			if dialogue_context.kind == "character":
+				open_character_dialogue(dialogue_context.id)
+			else:
+				open_world_dialogue(dialogue_context.id)
+		"paint_menu":
+			var content := DialogueContent.world("paint")
+			dialogue.speaker_label.text = content.speaker
+			dialogue.set_response(content.text)
+			dialogue.set_options(content.options)
+		_:
+			var response := _apply_world_effect(action, option)
+			dialogue.set_response(response)
+
+func _apply_world_effect(action: String, option: Dictionary) -> String:
+	var object_id: String = dialogue_context.get("id", "")
+	if world.interactables.has(object_id):
+		world.interactables[object_id].celebrate()
+	match action:
+		"scan_donut":
+			_play_sound("pickup")
+			return _discovery_reward("checkout", "DONUT SCANNED. UNEXPECTED ITEM IN BAGGING AREA: one perfectly good coffee cup.")
+		"reboot":
+			_play_sound("success")
+			return _discovery_reward("wifi", "The router reboots, downloads 47 updates, and briefly displays a picture of a raccoon. Wi-Fi restored!")
+		"ring_bell":
+			world.excite_raccoons()
+			_play_sound("bell")
+			return "CLANG! The raccoons scatter in formation. Omotola marks this down as either a fire drill or a science result."
+		"spin_loop":
+			world.spin_loop()
+			_play_sound("pickup")
+			return _discovery_reward("loop", "The Infinite Loop spins with the grace of a status meeting that could have been an email.")
+		"brew_coffee":
+			player.boost_time = 15.0
+			_play_sound("pickup")
+			return _discovery_reward("coffee", "ESPRESSO ACQUIRED! Your walking and sprinting speed increases for 15 seconds.")
+		"car_color":
+			car_color = option.get("value", "e75b56")
+			car.set_color(Color(car_color))
+			_play_sound("door")
+			_save_progress()
+			return "Fresh paint applied! Your car is now ready for extremely low-speed fashion emergencies."
+		"feed_raccoon":
+			world.excite_raccoons()
+			_play_sound("success")
+			return _discovery_reward("raccoon", "The raccoon accepts the snack, performs a small victory dance, and leaves you a coffee cup as tax.")
+		"skip_stone":
+			world.skip_stone()
+			_play_sound("pickup")
+			return _discovery_reward("lake", "One skip, two skips, three—splash! A fish returns a coffee cup with a note: 'Nice form.'")
+	return "Nothing happens. Very suspicious."
+
+func _discovery_reward(flag: String, text: String) -> String:
+	if not world_flags.has(flag):
+		world_flags.append(flag)
+		cups += 1
+		_save_progress()
+		return text + "  +1 coffee cup discovery bonus!"
+	return text
+
+func _on_dialogue_closed() -> void:
+	hud.dialogue_open = false
+	get_tree().paused = false
+	player.controls_enabled = started and not in_car
+	car.controls_enabled = started and in_car
+	chase_camera.input_enabled = started
+	if started:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _on_announcement(title: String, detail: String) -> void:
 	if is_instance_valid(hud):
@@ -292,6 +449,9 @@ func _load_progress() -> void:
 	cups = int(config.get_value("progress", "cups", 0))
 	collected_pickups = config.get_value("progress", "pickups", [])
 	_loaded_completed = config.get_value("progress", "missions", [false, false, false])
+	world_flags = config.get_value("progress", "world_flags", [])
+	car_color = config.get_value("progress", "car_color", "e75b56")
+	car.set_color(Color(car_color))
 	# Rebuild pickups after discovering which ones were previously collected.
 	for pickup in pickups.duplicate():
 		if collected_pickups.has(pickup.get_meta("pickup_id")):
@@ -303,6 +463,8 @@ func _save_progress() -> void:
 	config.set_value("progress", "cups", cups)
 	config.set_value("progress", "pickups", collected_pickups)
 	config.set_value("progress", "missions", missions.completed)
+	config.set_value("progress", "world_flags", world_flags)
+	config.set_value("progress", "car_color", car_color)
 	config.save(save_path)
 
 func _notification(what: int) -> void:
@@ -320,6 +482,8 @@ func stop_audio() -> void:
 		music_player.stop()
 	if is_instance_valid(car) and is_instance_valid(car.engine_player):
 		car.engine_player.stop()
+	if is_instance_valid(intro) and is_instance_valid(intro.music):
+		intro.music.stop()
 
 func _exit_tree() -> void:
 	stop_audio()

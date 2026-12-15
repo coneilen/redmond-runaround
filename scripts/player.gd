@@ -7,6 +7,7 @@ var controls_enabled := true
 var speed := 7.0
 var sprint_speed := 10.5
 var last_safe_position := Vector3.ZERO
+var boost_time := 0.0
 
 func _ready() -> void:
 	collision_layer = 2
@@ -34,7 +35,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 6.5
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := Basis(Vector3.UP, camera_rig.yaw if camera_rig else 0.0) * Vector3(input.x, 0, input.y)
-	var target_speed := sprint_speed if Input.is_action_pressed("sprint") else speed
+	boost_time = maxf(0.0, boost_time - delta)
+	var target_speed := (sprint_speed if Input.is_action_pressed("sprint") else speed) * (1.35 if boost_time > 0.0 else 1.0)
 	velocity.x = move_toward(velocity.x, direction.x * target_speed, delta * 35.0)
 	velocity.z = move_toward(velocity.z, direction.z * target_speed, delta * 35.0)
 	if direction.length_squared() > 0.01:

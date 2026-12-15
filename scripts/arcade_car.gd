@@ -83,6 +83,15 @@ func _physics_process(delta: float) -> void:
 		linear_velocity.x = flat_velocity.x
 		linear_velocity.z = flat_velocity.z
 
+func set_color(color: Color) -> void:
+	for child in get_children():
+		if child is MeshInstance3D and child.mesh is BoxMesh:
+			if child.material_override is StandardMaterial3D:
+				var previous := child.material_override as StandardMaterial3D
+				if previous.albedo_color.is_equal_approx(Color("e75b56")) or child.get_meta("body_paint", false):
+					child.material_override = Toon.material(color)
+					child.set_meta("body_paint", true)
+
 func speed_kph() -> int:
 	return int(Vector3(linear_velocity.x, 0, linear_velocity.z).length() * 3.6)
 

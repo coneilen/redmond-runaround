@@ -1,11 +1,13 @@
 extends SceneTree
 
 var failures: Array[String] = []
+var checks_run := 0
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func check(condition: bool, message: String) -> void:
+	checks_run += 1
 	if not condition:
 		failures.append(message)
 		push_error("SMOKE TEST: " + message)
@@ -16,13 +18,53 @@ func _run() -> void:
 	root.add_child(game)
 	await process_frame
 	await physics_frame
+	check(game.intro != null and game.intro.active, "The cinematic intro should play on launch")
+	game.intro.finish_intro()
+	await process_frame
+	await process_frame
+	check(game.hud.root.visible and game.hud.title_overlay.visible, "Skipping the intro should reveal the title screen")
 	check(game.world.npcs.size() == 12, "All 12 non-player cast members should be present")
 	check(CastData.PEOPLE.size() == 13, "The complete cast should contain 13 people")
 	check(is_instance_valid(game.car), "Player car should exist")
 	check(game.traffic.size() == 4, "Four traffic vehicles should be active")
 	check(game.pickups.size() == 20, "Twenty coffee cups should be available")
+	check(game.world.interactables.size() >= 9, "Nine town objects should be interactive")
 	game.start_game()
 	check(game.player.controls_enabled, "Starting should enable on-foot controls")
+
+	for person_name in game.world.npcs:
+		game.open_character_dialogue(person_name)
+		check(game.dialogue.active and game.dialogue.current_options.size() >= 4, "%s should offer conversation choices" % person_name)
+		game._on_dialogue_option({"action": "tutorial", "value": "foot"})
+		check("ON FOOT" in game.dialogue.body_label.text, "%s should explain how to play" % person_name)
+		game.dialogue.close()
+		check(not paused, "Closing conversation should resume play")
+	for interaction_id in game.world.interactables:
+		game.open_world_dialogue(interaction_id)
+		check(game.dialogue.active and game.dialogue.current_options.size() >= 2, "%s should have an interactive dialogue" % interaction_id)
+		game.dialogue.close()
+
+	var cups_before_discovery: int = game.cups
+	game.open_world_dialogue("checkout")
+	game._on_dialogue_option({"action": "scan_donut"})
+	check(game.cups == cups_before_discovery + 1, "First object discovery should award a coffee cup")
+	game._on_dialogue_option({"action": "scan_donut"})
+	check(game.cups == cups_before_discovery + 1, "Object discoveries should not be farmable")
+	game.dialogue.close()
+	game.open_world_dialogue("coffee")
+	game._on_dialogue_option({"action": "brew_coffee"})
+	check(game.player.boost_time > 14.0, "Espresso should grant a real speed boost")
+	game.dialogue.close()
+	game.open_world_dialogue("bell")
+	game._on_dialogue_option({"action": "ring_bell"})
+	check(game.world.raccoon_excited > 0.0, "The school bell should animate the raccoon")
+	game.dialogue.close()
+	game.open_world_dialogue("bike")
+	game._on_dialogue_option({"action": "car_color", "value": "459ec4"})
+	check(game.car_color == "459ec4", "The paint stand should change and save the car color")
+	game.dialogue.close()
+	var cups_before_missions: int = game.cups
+
 	game._enter_car()
 	await physics_frame
 	check(game.in_car and game.car.controls_enabled, "Entering should transfer control to the car")
@@ -38,7 +80,11 @@ func _run() -> void:
 	check(not game.in_car and game.player.controls_enabled, "Exiting should restore on-foot control")
 
 	for mission_id in range(3):
-		game.missions.start_mission(mission_id)
+		if mission_id == 0:
+			game.open_character_dialogue("Eirini")
+			game._on_dialogue_option({"action": "mission", "value": 0})
+		else:
+			game.missions.start_mission(mission_id)
 		check(game.missions.active_id == mission_id, "Mission %d should start" % mission_id)
 		var guard := 0
 		while game.missions.active_id == mission_id and guard < 20:
@@ -50,8 +96,8 @@ func _run() -> void:
 			guard += 1
 		check(game.missions.completed[mission_id], "Mission %d should be completable" % mission_id)
 		check(game.missions.active_id == -1, "Mission %d should clear its active state" % mission_id)
-	check(game.cups == 21, "Mission rewards should total 21 coffee cups")
-	print("SMOKE TEST: %s (%d checks, %d failures)" % ["PASS" if failures.is_empty() else "FAIL", 14 + 3 * 3, failures.size()])
+	check(game.cups == cups_before_missions + 21, "Mission rewards should total 21 coffee cups")
+	print("SMOKE TEST: %s (%d checks, %d failures)" % ["PASS" if failures.is_empty() else "FAIL", checks_run, failures.size()])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
 	game.stop_audio()
 	OS.delay_msec(100)
