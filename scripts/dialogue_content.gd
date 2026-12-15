@@ -7,7 +7,8 @@ const CHAT := {
 	"Omotola": "The school raccoons have formed a science club. Their first experiment was stealing the science club.",
 	"Adhiraj": "The Infinite Loop is a very efficient route. Eventually.",
 	"Adrien": "Marymoor Meadows: excellent views, suspiciously athletic raccoons.",
-	"Andrew": "I tested your car. The horn works. Extensively.",
+	"Andrew": "Hansel asked for a standing ovation at nine. I booked a conference room, moved the chairs out and practiced until eight fifty-nine.",
+	"Hansel": "I bought the mall benches. Sitting is still free. Getting up requires a premium membership.",
 	"Axel": "Byte Size Mart sells burritos in three states: cold, hot, and regret.",
 	"Camilo": "Try the campus shortcut. Legal? Probably. Fun? Definitely.",
 	"Elsy": "School project rule one: never trust a raccoon with glitter.",
@@ -23,7 +24,8 @@ static func character(person_name: String, active_mission: int, completed: Array
 		"Omotola": "Good morning, Colin. The science project is missing. The raccoons look pleased with themselves.",
 		"Adhiraj": "Welcome to Infinite Loop. Please hold while I innovate this greeting.",
 		"Adrien": "Lovely day for Marymoor. What would you like to know?",
-		"Andrew": "Colin! Cloud Nine Mall has a pop-up problem. The mechanical kind, not the advertising kind. Actually, both kinds.",
+		"Andrew": "Colin! I'm Hansel's executive assistant. His brilliant new kiosks charge people to skip ads. Even the ads are getting ads. Could you quietly help?",
+		"Hansel": "I run Cloud Nine Mall. Call me Hansel. I'd shake your hand, but Andrew hasn't finished pricing that yet.",
 		"Axel": "Welcome, Colin. Donut? Burrito? Questionable life choice?",
 		"Camilo": "Colin! Infinite Loop's shortcuts are calling your name.",
 		"Elsy": "Hi Colin. Have you seen my project materials—or a raccoon with glitter?",
@@ -31,11 +33,21 @@ static func character(person_name: String, active_mission: int, completed: Array
 		"Jaimin": "Hi Colin. Coffee, directions, or a bit of both?",
 		"Tola": "Hey Colin. The park is lovely if you avoid the raccoon athletics program."
 	}
+	if active_mission == 4:
+		greetings.Hansel = "Somebody's closing my pop-ups! Andrew, put a pop-up on the close button!"
+		greetings.Andrew = "I'll keep Hansel busy. Follow the gold markers and bump the remaining kiosks with your car!"
+	elif completed[4]:
+		greetings.Hansel = "Six kiosks gone. A setback, Colin. But have you seen how much empty advertising space there is on the moon?"
+		greetings.Andrew = "Not a single pop-up left! I've put it in Hansel's annual report under ‘Record Reduction in Customer Complaints.’"
 	var options: Array = [
 		{"text": "What's new in Redmond?", "action": "chat", "response": CHAT.get(person_name, "Beautiful day in Redmond!")},
 		{"text": "Where can I find missions?", "action": "chat", "response": "Eirini at Byte Size Mart, Omotola at the school, Zeke at The Cache Bar, and Andrew at Cloud Nine Mall all have errands. Seven hidden raccoon cards also unlock the rival race at Overlake Overdrive."}
 	]
 	var givers := {"Eirini": 0, "Omotola": 1, "Zeke": 2, "Andrew": 4}
+	if person_name == "Hansel":
+		options.push_front({"text": "Who's the fellow with the clipboard?", "action": "chat", "response": "Andrew, my right-hand man. He handles the details. Go ask him about Malware Mallfunction. And if he says ‘confidential,’ tell him I authorized a leak."})
+	elif person_name == "Andrew":
+		options.push_front({"text": "Does Hansel know about this?", "action": "chat", "response": "He said, ‘Make the complaints disappear.’ I've chosen to interpret that in the way that leaves us with customers."})
 	if givers.has(person_name):
 		var mission_id: int = givers[person_name]
 		var titles := ["Byte-Sized Breakfast", "Detention Dash", "Cache Crash", "Overlake Overdrive", "Malware Mallfunction"]

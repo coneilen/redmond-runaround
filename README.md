@@ -6,7 +6,9 @@ Redmond Runaround is an original, cartoon 3D open-town driving game built with *
 
 This is an early playable vertical slice, not a recreation of any existing game's map or assets.
 
-![Driving through the cartoon town in Redmond Runaround](docs/driving.png)
+![Colin outside Byte Size Mart in cartoon Redmond](docs/gameplay.png)
+
+The **0.3.0** visual update adds ink outlines, two-tone character shading, a painted Cascade skyline, new vehicle bodies and animated conversation close-ups. Screenshots here show the source build.
 
 ## Play
 
@@ -45,6 +47,8 @@ Every character offers dialogue choices, local jokes, mission directions, and pl
 
 ## The town
 
+![Byte Size Mart and its rooftop donut during the town tour](docs/mart.png)
+
 - **Byte Size Mart** — an enterable 25-hour convenience store, donut rooftop sign, breakfast supplies, and unreliable self-checkout.
 - **The Cache Bar** — an enterable neighborhood tech pub with server racks, a patio, and Redmond's least reliable Wi-Fi.
 - **Redmond Ridge School** — home of the Resilient Raccoons, with a front office, playground, and mission gates.
@@ -66,6 +70,8 @@ Talk to **Eirini**, **Omotola**, **Zeke**, and **Andrew** for the four conversat
 
 ## Progression and discovery
 
+![Driving the striped Red Comet through Redmond](docs/driving.png)
+
 - Twenty coffee cups and seven hidden raccoon cards are scattered across both districts.
 - Cards award cups and unlock the stadium rival race plus a hidden Marymoor vehicle.
 - Four CARS phone booths buy and select the **Red Comet**, **Campus Cruiser**, **Raccoon Rally**, and **Lake Launcher**.
@@ -77,7 +83,13 @@ See [docs/GAMEPLAY.md](docs/GAMEPLAY.md) for the gameplay-review rationale and f
 
 ## Cast
 
-The 13 original low-poly caricatures are based on the supplied profile references: Colin Neilens, Eirini Tsantouli, Zeke Arany-Lucas, Adhiraj Sood, Adrien Tétar, Andrew Clements, Axel Palomino, Camilo Vasquez, Elsy Pinzon, Eric Shen, Jaimin Patel, Omotola Elujulo, and Tola Adeola.
+The 14 original cartoon caricatures are based on the supplied profile references: Colin Neilens, Eirini Tsantouli, Zeke Arany-Lucas, Adhiraj Sood, Adrien Tétar, Andrew Clements, Hansel Ip, Axel Palomino, Camilo Vasquez, Elsy Pinzon, Eric Shen, Jaimin Patel, Omotola Elujulo, and Tola Adeola.
+
+Meet **Hansel**, the scheming boss of Cloud Nine Mall, and **Andrew**, his devoted executive assistant. Ask Andrew for **Malware Mallfunction**, then check back with both of them to see what happened to the boss's big idea. All roles, dialogue and events are fictional.
+
+| Hansel | Andrew |
+| --- | --- |
+| ![Hansel at Cloud Nine Mall](docs/hansel.png) | ![Andrew with his clipboard](docs/andrew.png) |
 
 The source photographs are not included in the repository, application, or release packages. See [ASSET_LICENSE.md](ASSET_LICENSE.md) for the distinction between asset licensing and real-person likeness rights.
 
@@ -106,7 +118,16 @@ godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/smoke_test.gd
 ```
 
-The smoke test performs 97 checks across the intro, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
+The smoke test performs 145 checks across the intro, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
+
+Capture the rendered source game directly to `build/` on a Mac with a display:
+
+```sh
+mkdir -p build
+godot --path . --script res://tests/capture_game.gd -- --car --shot=driving
+godot --path . --script res://tests/capture_game.gd -- --talk=Hansel --shot=hansel
+godot --path . --script res://tests/capture_game.gd -- --cast
+```
 
 ## Export for macOS ARM64
 

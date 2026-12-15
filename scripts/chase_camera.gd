@@ -4,8 +4,9 @@ extends Node3D
 var target: Node3D
 var camera: Camera3D
 var arm: SpringArm3D
-var yaw := 0.0
-var pitch := -0.22
+# Open on the mart facade with Eirini beside Colin rather than behind him.
+var yaw := 0.69
+var pitch := -0.10
 var driving := false
 var input_enabled := false
 var manual_time := 0.0
@@ -36,6 +37,7 @@ func set_target(new_target: Node3D, in_car: bool) -> void:
 		arm.add_excluded_object(target.get_rid())
 	if in_car:
 		yaw = target.global_rotation.y
+		pitch = -0.22
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:

@@ -14,7 +14,7 @@ Godot Engine is separate third-party software licensed under its own license. Go
 
 The CC BY license covers copyright in the original character artwork. It does **not** grant independent publicity, privacy, endorsement, or personality rights in a real person's name or likeness. Anyone planning to distribute modified versions featuring recognizable cast members should obtain any permissions required for their use and jurisdiction.
 
-The character designs are cartoon interpretations created from profile references supplied for this project. Inclusion of a name does not imply that person's endorsement of the game.
+The 14 character designs are cartoon interpretations created from profile references supplied for this project. Roles, relationships, dialogue and events are fictional, including the mall boss and assistant storyline. They do not describe the real people. Inclusion of a name does not imply that person's consent or endorsement.
 
 ## Private references
 

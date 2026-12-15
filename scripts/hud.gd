@@ -44,14 +44,11 @@ func _build_game_hud() -> void:
 	game_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	game_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(game_layer)
-	var brand := _panel(game_layer, Vector2(24, 22), Vector2(330, 105))
+	var brand := _panel(game_layer, Vector2(24, 22), Vector2(277, 52))
 	var brand_box := VBoxContainer.new()
 	brand_box.add_theme_constant_override("separation", -2)
 	brand.add_child(brand_box)
-	var title := _label(brand_box, "REDMOND RUNAROUND", 26, Color("fff0b5"))
-	title.add_theme_constant_override("outline_size", 2)
-	var sub := _label(brand_box, "A SMALL TOWN. A BIG TO-DO LIST.", 12, Color("80dfcf"))
-	cups_label = _label(brand_box, "☕ 0   •   0 / 5 JOBS   •   ★ 0 / 7", 15, Color.WHITE)
+	cups_label = _label(brand_box, "☕ 0   •   0 / 5 JOBS   •   ★ 0 / 7", 18, Color("ffe085"))
 
 	var mission_panel := _panel(game_layer, Vector2.ZERO, Vector2(460, 108))
 	mission_panel.anchor_left = 1.0
@@ -86,7 +83,7 @@ func _build_game_hud() -> void:
 	speed_panel.offset_top = -184
 	speed_panel.offset_bottom = -24
 	var speed_box := VBoxContainer.new()
-	speed_box.add_theme_constant_override("separation", -5)
+	speed_box.add_theme_constant_override("separation", 2)
 	speed_panel.add_child(speed_box)
 	speed_label = _label(speed_box, "ON FOOT", 25, Color("fff0b5"))
 	speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -115,6 +112,8 @@ func _build_game_hud() -> void:
 	prompt_label.add_theme_color_override("font_shadow_color", Color("14263b"))
 	prompt_label.add_theme_constant_override("shadow_offset_x", 2)
 	prompt_label.add_theme_constant_override("shadow_offset_y", 2)
+	prompt_label.add_theme_constant_override("outline_size", 6)
+	prompt_label.add_theme_color_override("font_outline_color", Color("201b34"))
 
 	dialog_panel = _panel(game_layer, Vector2.ZERO, Vector2(660, 160))
 	dialog_panel.anchor_left = 0.5
@@ -132,6 +131,8 @@ func _build_game_hud() -> void:
 
 	var controls := _label(game_layer, "WASD / ARROWS  Move     E  Enter / Talk     SPACE  Jump / Handbrake     R  Recover     ESC  Pause", 13, Color("ecf4e9"))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls.add_theme_constant_override("outline_size", 4)
+	controls.add_theme_color_override("font_outline_color", Color("201b34"))
 	controls.anchor_left = 0.5
 	controls.anchor_right = 0.5
 	controls.anchor_top = 1.0
@@ -143,7 +144,7 @@ func _build_game_hud() -> void:
 
 func _build_title() -> void:
 	title_overlay = ColorRect.new()
-	title_overlay.color = Color("10263bf2")
+	title_overlay.color = Color("10263b65")
 	title_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(title_overlay)
 	var center := CenterContainer.new()
@@ -157,7 +158,11 @@ func _build_title() -> void:
 	panel.add_child(box)
 	var eyebrow := _label(box, "WELCOME TO", 17, Color("79dfce"))
 	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var title := _label(box, "REDMOND\nRUNAROUND", 64, Color("fff0b5"))
+	var title := _label(box, "REDMOND\nRUNAROUND", 64, Color("ffcf47"))
+	title.add_theme_constant_override("outline_size", 10)
+	title.add_theme_color_override("font_outline_color", Color("1b142e"))
+	title.add_theme_color_override("font_shadow_color", Color("e35253"))
+	title.add_theme_constant_override("shadow_offset_y", 6)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var subtitle := _label(box, "Coffee. Chaos. Questionable shortcuts.", 23, Color("ffffff"))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -219,7 +224,13 @@ func _panel(parent: Node, pos: Vector2, panel_size: Vector2) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.position = pos
 	panel.size = panel_size
-	panel.add_theme_stylebox_override("panel", _style(Color("142b40e8")))
+	var frame := _style(Color("27243ef5"))
+	frame.border_color = Color("ffda70")
+	frame.set_border_width_all(3)
+	frame.shadow_size = 2
+	frame.shadow_offset = Vector2(4,5)
+	frame.shadow_color = Color("19142cb0")
+	panel.add_theme_stylebox_override("panel", frame)
 	parent.add_child(panel)
 	return panel
 

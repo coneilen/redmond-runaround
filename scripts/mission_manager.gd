@@ -11,7 +11,7 @@ const MISSIONS := [
 	{"title": "DETENTION DASH", "giver": "Omotola", "duration": 78.0, "reward": 7, "intro": "The raccoons scattered the science project across town! Hit the glowing gates in order before the morning bell."},
 	{"title": "CACHE CRASH", "giver": "Zeke", "duration": 72.0, "reward": 9, "intro": "The Cache Bar Wi-Fi has achieved sentience and left. Fetch the backup router from school and bring it here!"},
 	{"title": "OVERLAKE OVERDRIVE", "giver": "STADIUM", "duration": 100.0, "reward": 12, "intro": "Seven raccoon cards unlocked the bonus race! Beat Camilo's rally rival around Overlake. Follow the gold gates and don't let the rival finish first."},
-	{"title": "MALWARE MALLFUNCTION", "giver": "Andrew", "duration": 95.0, "reward": 10, "intro": "Rogue pop-up kiosks are flooding Cloud Nine Mall with ads! Bump all six with your car before the mall's bandwidth gives up."}
+	{"title": "MALWARE MALLFUNCTION", "giver": "Andrew", "duration": 95.0, "reward": 10, "intro": "Andrew has Hansel in a budget meeting! Bump all six ad kiosks around Overlake with your car before the boss gets back."}
 ]
 
 var active_id := -1

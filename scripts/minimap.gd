@@ -16,7 +16,7 @@ func map_point(pos: Vector3) -> Vector2:
 func _draw() -> void:
 	draw_style_box(_background(), Rect2(Vector2.ZERO, size))
 	var inner := Rect2(Vector2(8, 8), size - Vector2(16, 16))
-	draw_rect(inner, Color("789c70"))
+	draw_rect(inner, Color("92cb63"))
 	# Water on the eastern edge.
 	var water_a := map_point(Vector3(95, 0, -55))
 	var water_b := map_point(Vector3(128, 0, 95))
@@ -24,7 +24,7 @@ func _draw() -> void:
 	for road in roads:
 		var a := map_point(Vector3(road.position.x, 0, road.position.y))
 		var b := map_point(Vector3(road.end.x, 0, road.end.y))
-		draw_rect(Rect2(a, b - a), Color("65717a"))
+		draw_rect(Rect2(a, b - a), Color("56526a"))
 	var landmarks := {
 		"M": Vector3(-48, 0, -24), "C": Vector3(40, 0, 26),
 		"S": Vector3(-35, 0, 84), "T": Vector3(40, 0, -88),
@@ -49,9 +49,9 @@ func _draw() -> void:
 
 func _background() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("13293ddd")
-	style.border_color = Color("f8e6ae")
-	style.set_border_width_all(2)
+	style.bg_color = Color("27243ef5")
+	style.border_color = Color("ffda70")
+	style.set_border_width_all(3)
 	style.set_corner_radius_all(14)
 	style.shadow_color = Color(0, 0, 0, 0.25)
 	style.shadow_size = 5

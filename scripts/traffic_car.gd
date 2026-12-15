@@ -14,7 +14,7 @@ func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1 | 2 | 4
 	Toon.collision_box(self, Vector3(2.0, 1.25, 4.0), Vector3(0, 0.65, 0))
-	CarVisual.build(self, Color("59a7c7"))
+	CarVisual.build(self, Color("59a7c7"), "traffic")
 	for x in [-1.05, 1.05]:
 		for z in [-1.35, 1.35]:
 			var wheel := Node3D.new()
@@ -49,7 +49,4 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func set_color(color: Color) -> void:
-	# Tint only the main body; glass and trim keep their shared palette.
-	for child in get_children():
-		if child is MeshInstance3D and child.mesh is BoxMesh and child.position.y == 0.24:
-			child.material_override = Toon.material(color)
+	CarVisual.repaint(self, color)

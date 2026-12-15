@@ -1,7 +1,11 @@
 class_name Toon
 extends RefCounted
 
+static var _palette: Dictionary = {}
+
 static func material(color: Color, unshaded: bool = false) -> StandardMaterial3D:
+	if not unshaded and _palette.has(color):
+		return _palette[color]
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.roughness = 0.88
@@ -9,6 +13,8 @@ static func material(color: Color, unshaded: bool = false) -> StandardMaterial3D
 	mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	if unshaded:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	else:
+		_palette[color] = mat
 	return mat
 
 static func box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
@@ -40,8 +46,8 @@ static func sphere(parent: Node3D, radius: float, pos: Vector3, color: Color, st
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
+	mesh.radial_segments = 24
+	mesh.rings = 12
 	node.mesh = mesh
 	node.material_override = material(color)
 	node.position = pos

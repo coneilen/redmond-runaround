@@ -20,6 +20,7 @@ func _ready() -> void:
 	collision.position.y = 1.12
 	add_child(collision)
 	avatar = CartoonCharacter.new()
+	avatar.position.y = 0.14
 	add_child(avatar)
 	avatar.configure(CastData.by_name("Colin"), false)
 	last_safe_position = global_position

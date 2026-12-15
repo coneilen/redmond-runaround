@@ -11,6 +11,8 @@ var speaker_label: Label
 var body_label: Label
 var options_box: VBoxContainer
 var current_options: Array = []
+var shade: ColorRect
+var speaker_node: CartoonCharacter
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -18,7 +20,7 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
-	var shade := ColorRect.new()
+	shade = ColorRect.new()
 	shade.color = Color(0.035, 0.08, 0.13, 0.38)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(shade)
@@ -31,20 +33,29 @@ func _ready() -> void:
 	panel.offset_right = 405
 	panel.offset_top = -570
 	panel.offset_bottom = -24
-	panel.add_theme_stylebox_override("panel", _style(Color("142b40fa")))
+	var bubble := _style(Color("fff3d7"))
+	bubble.set_border_width_all(5)
+	bubble.border_color = Color("241c36")
+	bubble.set_corner_radius_all(26)
+	bubble.shadow_color = Color("241c3699")
+	bubble.shadow_offset = Vector2(6,8)
+	bubble.shadow_size = 1
+	panel.add_theme_stylebox_override("panel", bubble)
 	root.add_child(panel)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 13)
 	panel.add_child(content)
 	speaker_label = Label.new()
-	speaker_label.add_theme_font_size_override("font_size", 27)
-	speaker_label.add_theme_color_override("font_color", Color("ffda62"))
+	speaker_label.add_theme_font_size_override("font_size", 32)
+	speaker_label.add_theme_color_override("font_color", Color("ffbd31"))
+	speaker_label.add_theme_color_override("font_outline_color", Color("241c36"))
+	speaker_label.add_theme_constant_override("outline_size", 8)
 	content.add_child(speaker_label)
 	body_label = Label.new()
 	body_label.custom_minimum_size.y = 94
 	body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_label.add_theme_font_size_override("font_size", 20)
-	body_label.add_theme_color_override("font_color", Color("f4f6ef"))
+	body_label.add_theme_color_override("font_color", Color("261f39"))
 	content.add_child(body_label)
 	var divider := HSeparator.new()
 	content.add_child(divider)
@@ -55,20 +66,35 @@ func _ready() -> void:
 	hint.text = "Choose a response  •  ↑ ↓ + Enter / controller  •  Esc to leave"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color("8faebb"))
+	hint.add_theme_color_override("font_color", Color("4a4160"))
 	content.add_child(hint)
 	root.hide()
 
-func open(speaker: String, text: String, options: Array) -> void:
+func _process(delta: float) -> void:
+	if active and speaker_node:
+		speaker_node.animate(delta, 0.0)
+
+func open(speaker: String, text: String, options: Array, character: CartoonCharacter = null) -> void:
+	speaker_node = character
+	var portrait := speaker_node != null
+	shade.visible = not portrait
+	panel.anchor_left = 1.0 if portrait else 0.5
+	panel.anchor_right = panel.anchor_left
+	panel.offset_left = -846 if portrait else -405
+	panel.offset_right = -36 if portrait else 405
+	panel.offset_top = -726 if portrait else -570
+	panel.offset_bottom = -153 if portrait else -24
 	active = true
 	speaker_label.text = speaker
-	body_label.text = text
+	set_response(text)
 	set_options(options)
 	root.show()
 	root.move_to_front()
 
 func set_response(text: String) -> void:
 	body_label.text = text
+	if speaker_node:
+		speaker_node.speech_time = clampf(text.length() * 0.034, 0.6, 4.0)
 
 func set_options(options: Array) -> void:
 	current_options = options
@@ -85,7 +111,7 @@ func set_options(options: Array) -> void:
 		button.add_theme_stylebox_override("normal", _style(Color("203d53")))
 		button.add_theme_stylebox_override("hover", _style(Color("32667a")))
 		button.add_theme_stylebox_override("pressed", _style(Color("3a9c86")))
-		button.add_theme_stylebox_override("focus", _style(Color("3a9c86")))
+		button.add_theme_stylebox_override("focus", _style(Color("a33650")))
 		button.pressed.connect(_on_option.bind(option))
 		options_box.add_child(button)
 	if options_box.get_child_count() > 0:
@@ -99,6 +125,9 @@ func close() -> void:
 	if not active:
 		return
 	active = false
+	if speaker_node:
+		speaker_node.speech_time = 0
+		speaker_node = null
 	root.hide()
 	closed.emit()
 

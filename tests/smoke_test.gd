@@ -13,6 +13,8 @@ func check(condition: bool, message: String) -> void:
 		push_error("SMOKE TEST: " + message)
 
 func _run() -> void:
+	# Headless windows default to a tiny dummy surface. Use the shipping aspect ratio.
+	root.size = Vector2i(1280, 800)
 	var game = load("res://scenes/main.tscn").instantiate()
 	game.save_path = "user://smoke_test_progress.cfg"
 	root.add_child(game)
@@ -30,8 +32,8 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(game.hud.title_overlay.visible, "Replay should return to the title screen")
-	check(game.world.npcs.size() == 12, "All 12 non-player cast members should be present")
-	check(CastData.PEOPLE.size() == 13, "The complete cast should contain 13 people")
+	check(game.world.npcs.size() == 13, "All 13 non-player cast members should be present")
+	check(CastData.PEOPLE.size() == 14, "The complete cast should contain 14 people")
 	check(is_instance_valid(game.car), "Player car should exist")
 	check(game.traffic.size() == 4, "Four traffic vehicles should be active")
 	check(game.pickups.size() == 20, "Twenty coffee cups should be available")
@@ -42,11 +44,21 @@ func _run() -> void:
 
 	for person_name in game.world.npcs:
 		game.open_character_dialogue(person_name)
+		await process_frame
+		var speaker: CartoonCharacter = game.world.npcs[person_name]
+		check(root.get_camera_3d() == game.portrait_camera and game.dialogue.speaker_node == speaker and not speaker.tag.visible, "%s should have a close-up without a name tag" % person_name)
+		var face: Vector2 = game.portrait_camera.unproject_position(speaker.to_global(Vector3(0, 2.2, -0.5)))
+		check(face.x > 0 and face.x < game.dialogue.panel.position.x and face.y > 0 and face.y < root.size.y, "%s's portrait should be clear of the choices" % person_name)
 		check(game.dialogue.active and game.dialogue.current_options.size() >= 4, "%s should offer conversation choices" % person_name)
 		game._on_dialogue_option({"action": "tutorial", "value": "foot"})
 		check("ON FOOT" in game.dialogue.body_label.text, "%s should explain how to play" % person_name)
 		game.dialogue.close()
+		check(game.chase_camera.camera.current and speaker.tag.visible and game.player.visible and game.car.visible and game.hud.root.visible, "Closing the portrait should restore the gameplay camera and cast")
 		check(not paused, "Closing conversation should resume play")
+	game.open_character_dialogue("Hansel")
+	game._on_dialogue_option(game.dialogue.current_options[0])
+	check("Andrew" in game.dialogue.body_label.text and game.missions.active_id == -1, "Hansel should point to his aide without starting a mission")
+	game.dialogue.close()
 	for interaction_id in game.world.interactables:
 		game.open_world_dialogue(interaction_id)
 		check(game.dialogue.active and game.dialogue.current_options.size() >= 2, "%s should have an interactive dialogue" % interaction_id)
@@ -68,8 +80,11 @@ func _run() -> void:
 	check(game.world.raccoon_excited > 0.0, "The school bell should animate the raccoon")
 	game.dialogue.close()
 	game.open_world_dialogue("bike")
+	var traffic_paint: StandardMaterial3D = game.traffic[0].get_node("Coachwork").get_meta("paint")
+	var original_color := traffic_paint.albedo_color
 	game._on_dialogue_option({"action": "car_color", "value": "459ec4"})
 	check(game.car_color == "459ec4", "The paint stand should change and save the car color")
+	check(game.car.get_node("Coachwork").get_meta("paint").albedo_color.is_equal_approx(Color("459ec4")) and traffic_paint.albedo_color == original_color, "New paint should reach the player's bodywork without tinting traffic")
 	game.dialogue.close()
 	var cups_before_cards: int = game.cups
 	for card in game.bonus_cards.duplicate():
@@ -107,7 +122,14 @@ func _run() -> void:
 			game._on_dialogue_option({"action": "mission", "value": 0})
 		elif mission_id == 4:
 			game.open_character_dialogue("Andrew")
-			game._on_dialogue_option({"action": "mission", "value": 4})
+			check("Hansel" in game.dialogue.body_label.text, "Andrew should introduce the mall boss")
+			for option in game.dialogue.current_options:
+				if option.action == "mission":
+					game._on_dialogue_option(option)
+					break
+			game.open_character_dialogue("Hansel")
+			check("close button" in game.dialogue.body_label.text, "Hansel should react to the kiosk mission")
+			game.dialogue.close()
 		elif mission_id == 3:
 			game.open_world_dialogue("bonus_race")
 			game._on_dialogue_option({"action": "start_bonus"})
@@ -126,11 +148,15 @@ func _run() -> void:
 		check(game.missions.completed[mission_id], "Mission %d should be completable" % mission_id)
 		check(game.missions.active_id == -1, "Mission %d should clear its active state" % mission_id)
 	check(game.cups == cups_before_missions + 43, "All five mission rewards should total 43 coffee cups")
+	game.open_character_dialogue("Hansel")
+	check("Six kiosks gone" in game.dialogue.body_label.text, "Hansel should remember the completed mission")
+	game.dialogue.close()
 	game.open_world_dialogue("phone_overlake")
 	game._on_dialogue_option({"action": "buy_car", "value": "cruiser", "cost": 10})
 	check(game.owned_cars.has("cruiser") and game.selected_car == "cruiser", "The phone should sell and select the Campus Cruiser")
 	game._on_dialogue_option({"action": "buy_car", "value": "rally", "cost": 25})
 	check(game.owned_cars.has("rally") and game.selected_car == "rally", "The phone should sell and select Raccoon Rally")
+	check(game.car.get_node("Coachwork").get_meta("model") == "rally" and game.car.wheels.size() == 4, "Swapping bodywork should retain four physics wheels")
 	game.dialogue.close()
 	game.ruckus.add_ruckus(100.0)
 	check(game.ruckus.chasing, "A full ruckus meter should start enforcement")

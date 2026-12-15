@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — Visual overhaul
+
+- Added ink outlines, a layered mountain sky, cel-shaded characters, new hairstyles and outfits, and animated conversation portraits.
+- Added Hansel as Cloud Nine Mall's fictional boss and Andrew as his executive assistant. Both react to the status of Malware Mallfunction.
+- Rebuilt vehicle bodywork with sloped glass, lights, trim and model-specific details. Repainting affects only the selected car.
+- Added storefront marquees, gabled houses, sidewalks, traffic signals, trees and parkway details. Reframed the tour and opening view and refreshed the HUD and map.
+- Expanded the smoke suite to 145 checks and added direct screenshot and cast-sheet capture options.
+
 ## 0.2.1 — 2026-12-14
 
 - Added a clearly labeled **Replay the Town Tour** button to the title screen

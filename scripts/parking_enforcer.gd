@@ -16,11 +16,12 @@ func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1 | 2 | 4
 	Toon.collision_box(self, Vector3(2.0, 1.25, 4.0), Vector3(0, 0.65, 0))
-	CarVisual.build(self, Color("f0eee1"))
-	Toon.box(self, Vector3(2.18, 0.28, 2.6), Vector3(0, 0.42, 0.1), Color("315d87"))
-	Toon.box(self, Vector3(1.3, 0.12, 0.35), Vector3(0, 1.42, 0.2), Color("202c3a"))
-	red_light = Toon.box(self, Vector3(0.52, 0.2, 0.3), Vector3(-0.34, 1.55, 0.2), Color("ef5159"))
-	blue_light = Toon.box(self, Vector3(0.52, 0.2, 0.3), Vector3(0.34, 1.55, 0.2), Color("4b9ee6"))
+	CarVisual.build(self, Color("f0eee1"), "patrol")
+	var body := get_node("Coachwork") as Node3D
+	Toon.box(body, Vector3(2.25, 0.28, 2.6), Vector3(0, 0.42, 0.1), Color("315d87"))
+	Toon.box(body, Vector3(1.3, 0.12, 0.35), Vector3(0, 1.42, 0.2), Color("202c3a"))
+	red_light = Toon.box(body, Vector3(0.52, 0.2, 0.3), Vector3(-0.34, 1.55, 0.2), Color("ef5159"))
+	blue_light = Toon.box(body, Vector3(0.52, 0.2, 0.3), Vector3(0.34, 1.55, 0.2), Color("4b9ee6"))
 	for x in [-1.05, 1.05]:
 		for z in [-1.35, 1.35]:
 			var wheel := Node3D.new()

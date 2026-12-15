@@ -34,32 +34,32 @@ var _player_car: Node3D
 var _shots: Array[Dictionary] = [
 	{
 		"start": 3.0, "end": 5.65,
-		"from": Vector3(-70, 15, 5), "to": Vector3(-34, 10.5, -1),
-		"look_from": Vector3(-48, 4.2, -24), "look_to": Vector3(-46, 4.5, -23),
+		"from": Vector3(-70, 13, 14), "to": Vector3(-34, 8.5, 9),
+		"look_from": Vector3(-48, 4.7, -16), "look_to": Vector3(-47, 5.0, -15),
 		"fov": 55.0, "fov_end": 47.0,
 		"title": "BYTE SIZE MART",
 		"detail": "Open 25 hours. Somehow still out of everything."
 	},
 	{
 		"start": 5.65, "end": 8.25,
-		"from": Vector3(60, 12, 1), "to": Vector3(22, 8.5, 5),
-		"look_from": Vector3(40, 4.0, 25), "look_to": Vector3(39, 3.5, 23),
+		"from": Vector3(60, 12, -10), "to": Vector3(22, 8.5, -7),
+		"look_from": Vector3(40, 4.0, 17), "look_to": Vector3(39, 4.5, 17),
 		"fov": 53.0, "fov_end": 46.0,
 		"title": "THE CACHE BAR",
 		"detail": "Where happy accidents come with a twist."
 	},
 	{
 		"start": 8.25, "end": 10.85,
-		"from": Vector3(-66, 15, 54), "to": Vector3(-12, 11, 59),
-		"look_from": Vector3(-35, 5.5, 84), "look_to": Vector3(-34, 5.0, 81),
+		"from": Vector3(-66, 15, 39), "to": Vector3(-12, 11, 44),
+		"look_from": Vector3(-35, 5.5, 75), "look_to": Vector3(-34, 5.0, 74),
 		"fov": 56.0, "fov_end": 49.0,
 		"title": "REDMOND RIDGE SCHOOL",
 		"detail": "Home of the wonderfully Resilient Raccoons."
 	},
 	{
 		"start": 10.85, "end": 13.45,
-		"from": Vector3(14, 16, -51), "to": Vector3(64, 10, -57),
-		"look_from": Vector3(40, 5.5, -86), "look_to": Vector3(40, 4.5, -77),
+		"from": Vector3(14, 16, -39), "to": Vector3(64, 10, -44),
+		"look_from": Vector3(40, 6.5, -75), "look_to": Vector3(40, 6.0, -74),
 		"fov": 55.0, "fov_end": 46.0,
 		"title": "INFINITE LOOP",
 		"detail": "Innovating innovation since the last reboot."

@@ -8,6 +8,7 @@ var missions: MissionManager
 var ruckus: RuckusManager
 var hud: GameHUD
 var dialogue: DialogueBox
+var portrait_camera: Camera3D
 var intro: IntroDirector
 var intro_enabled := true
 var dialogue_context: Dictionary = {}
@@ -79,6 +80,10 @@ func _ready() -> void:
 	hud.minimap.roads = world.road_rects
 
 	dialogue = DialogueBox.new()
+	portrait_camera = Camera3D.new()
+	portrait_camera.fov = 45
+	portrait_camera.near = 0.12
+	add_child(portrait_camera)
 	dialogue.option_chosen.connect(_on_dialogue_option)
 	dialogue.closed.connect(_on_dialogue_closed)
 	add_child(dialogue)
@@ -105,38 +110,42 @@ func _build_environment() -> void:
 	var environment_node := WorldEnvironment.new()
 	var environment := Environment.new()
 	var sky := Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color("4c9ed0")
-	sky_material.sky_horizon_color = Color("c3e7e6")
-	sky_material.ground_bottom_color = Color("6a8a73")
-	sky_material.ground_horizon_color = Color("c3e7e6")
-	sky_material.sky_curve = 0.18
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = preload("res://scripts/daylight.gdshader")
 	sky.sky_material = sky_material
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("c6dcdf")
-	environment.ambient_light_energy = 0.3
+	environment.ambient_light_color = Color("ffedff")
+	environment.ambient_light_energy = 0.59
 	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	environment.tonemap_exposure = 0.9
+	environment.tonemap_exposure = 1.0
 	environment.fog_enabled = true
-	environment.fog_light_color = Color("b6d7d4")
-	environment.fog_light_energy = 0.6
-	environment.fog_density = 0.0015
+	environment.fog_light_color = Color("9edfff")
+	environment.fog_sky_affect = 0.0
+	environment.fog_density = 0.0022
 	environment_node.environment = environment
 	add_child(environment_node)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
 	sun.light_color = Color("fff0cf")
-	sun.light_energy = 0.55
+	sun.light_energy = 0.16
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 150.0
 	add_child(sun)
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-30, 145, 0)
-	fill.light_color = Color("9fcbd7")
-	fill.light_energy = 0.07
-	add_child(fill)
+	# Screen-space ink follows both the town tour and gameplay cameras.
+	var ink := MeshInstance3D.new()
+	ink.name = "Ink"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2, 2)
+	ink.mesh = quad
+	ink.extra_cull_margin = 512
+	ink.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var stroke := ShaderMaterial.new()
+	stroke.shader = preload("res://scripts/ink.gdshader")
+	stroke.render_priority = -100
+	ink.material_override = stroke
+	add_child(ink)
 
 func _spawn_traffic() -> void:
 	var loop: Array[Vector3] = [Vector3(-78, 0.2, -53), Vector3(78, 0.2, -53), Vector3(78, 0.2, 48), Vector3(-78, 0.2, 48)]
@@ -367,6 +376,17 @@ func _process(_delta: float) -> void:
 	hud.minimap.targets = missions.target_positions()
 
 func open_character_dialogue(person_name: String) -> void:
+	var speaker: CartoonCharacter = world.npcs[person_name]
+	for npc in world.npcs.values():
+		npc.tag.hide()
+	for eye in speaker.eyes:
+		eye.scale.y = 1.0
+	portrait_camera.global_position = speaker.to_global(Vector3(0.73, 2.08, -4.81))
+	portrait_camera.look_at(speaker.to_global(Vector3(-2.03, 1.47, 0)))
+	portrait_camera.current = true
+	player.hide()
+	car.hide()
+	hud.root.hide()
 	dialogue_context = {"kind": "character", "id": person_name}
 	var content := DialogueContent.character(person_name, missions.active_id, missions.completed)
 	_open_dialogue(content)
@@ -398,7 +418,7 @@ func _open_dialogue(content: Dictionary) -> void:
 	chase_camera.input_enabled = false
 	hud.dialogue_open = true
 	get_tree().paused = true
-	dialogue.open(content.speaker, content.text, content.options)
+	dialogue.open(content.speaker, content.text, content.options, world.npcs.get(dialogue_context.id))
 
 func _on_dialogue_option(option: Dictionary) -> void:
 	var action: String = option.get("action", "close")
@@ -518,6 +538,13 @@ func _select_vehicle(vehicle_id: String) -> void:
 	_save_progress()
 
 func _on_dialogue_closed() -> void:
+	if portrait_camera.current:
+		for npc in world.npcs.values():
+			npc.tag.show()
+		chase_camera.camera.current = true
+		player.visible = not in_car
+		car.show()
+		hud.root.show()
 	hud.dialogue_open = false
 	get_tree().paused = false
 	player.controls_enabled = started and not in_car
