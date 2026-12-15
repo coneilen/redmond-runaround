@@ -2,6 +2,7 @@ class_name GameHUD
 extends CanvasLayer
 
 signal start_requested
+signal intro_requested
 signal pause_requested
 signal resume_requested
 
@@ -148,8 +149,8 @@ func _build_title() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title_overlay.add_child(center)
-	var panel := _panel(center, Vector2.ZERO, Vector2(720, 570))
-	panel.custom_minimum_size = Vector2(720, 570)
+	var panel := _panel(center, Vector2.ZERO, Vector2(720, 635))
+	panel.custom_minimum_size = Vector2(720, 635)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 17)
@@ -160,7 +161,7 @@ func _build_title() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var subtitle := _label(box, "Coffee. Chaos. Questionable shortcuts.", 23, Color("ffffff"))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var description := _label(box, "Explore a cartoon Redmond on foot or behind the wheel.\nMeet the team, run three errands, and collect every coffee cup.", 18, Color("c9d8dc"))
+	var description := _label(box, "Explore a cartoon Redmond on foot or behind the wheel.\nMeet the team, complete five missions, and collect every coffee cup.", 18, Color("c9d8dc"))
 	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var start := Button.new()
 	start.text = "START YOUR ENGINE   →"
@@ -172,6 +173,16 @@ func _build_title() -> void:
 	start.pressed.connect(func(): start_requested.emit())
 	box.add_child(start)
 	start.grab_focus()
+	var replay := Button.new()
+	replay.text = "REPLAY THE TOWN TOUR"
+	replay.custom_minimum_size = Vector2(360, 48)
+	replay.add_theme_font_size_override("font_size", 18)
+	replay.add_theme_color_override("font_color", Color("fff0b5"))
+	replay.add_theme_stylebox_override("normal", _style(Color("28546a")))
+	replay.add_theme_stylebox_override("hover", _style(Color("32758a")))
+	replay.add_theme_stylebox_override("pressed", _style(Color("3a9c86")))
+	replay.pressed.connect(func(): intro_requested.emit())
+	box.add_child(replay)
 	var controls := _label(box, "Keyboard + mouse  •  Controller supported\nOriginal characters, places, artwork and music", 14, Color("8faebb"))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 

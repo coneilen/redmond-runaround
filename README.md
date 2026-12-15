@@ -35,7 +35,7 @@ Slow down before exiting the car. If you get stuck, use **Recover**. Progress is
 
 ## Opening and conversations
 
-The game opens with an original 18-second cloud-logo and landmark-tour cinematic, backed by an original brass, xylophone, and pizzicato score. Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button.
+The game opens with an original 18-second cloud-logo and landmark-tour cinematic, backed by an original brass, xylophone, and pizzicato score. Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button. The title screen also has **Replay the Town Tour** if you missed it.
 
 ![The original animated cloud-logo opening](docs/intro.png)
 
@@ -106,7 +106,7 @@ godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/smoke_test.gd
 ```
 
-The smoke test performs 95 checks across the intro, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
+The smoke test performs 97 checks across the intro, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
 
 ## Export for macOS ARM64
 

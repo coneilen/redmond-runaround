@@ -23,6 +23,13 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	check(game.hud.root.visible and game.hud.title_overlay.visible, "Skipping the intro should reveal the title screen")
+	game.replay_intro()
+	await process_frame
+	check(game.intro != null and game.intro.active, "The title screen should be able to replay the intro")
+	game.intro.finish_intro()
+	await process_frame
+	await process_frame
+	check(game.hud.title_overlay.visible, "Replay should return to the title screen")
 	check(game.world.npcs.size() == 12, "All 12 non-player cast members should be present")
 	check(CastData.PEOPLE.size() == 13, "The complete cast should contain 13 people")
 	check(is_instance_valid(game.car), "Player car should exist")

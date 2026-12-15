@@ -73,6 +73,7 @@ func _ready() -> void:
 	hud = GameHUD.new()
 	add_child(hud)
 	hud.start_requested.connect(start_game)
+	hud.intro_requested.connect(replay_intro)
 	hud.pause_requested.connect(pause_game)
 	hud.resume_requested.connect(resume_game)
 	hud.minimap.roads = world.road_rects
@@ -212,9 +213,26 @@ func play_music() -> void:
 func _on_intro_finished() -> void:
 	chase_camera.camera.current = true
 	hud.root.show()
+	hud.title_overlay.show()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	play_music()
 	intro = null
+
+func replay_intro() -> void:
+	if is_instance_valid(intro) and intro.active:
+		return
+	started = false
+	hud.started = false
+	get_tree().paused = false
+	player.controls_enabled = false
+	car.controls_enabled = false
+	chase_camera.input_enabled = false
+	hud.root.hide()
+	music_player.stop()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	intro = IntroDirector.new()
+	intro.finished.connect(_on_intro_finished)
+	add_child(intro)
 
 func start_game() -> void:
 	started = true

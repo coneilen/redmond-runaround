@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-14
+
+- Added a clearly labeled **Replay the Town Tour** button to the title screen
+- Verified intro replay returns cleanly to the title screen
+- Expanded the smoke suite to 97 checks
+
 ## 0.2.0 — 2026-12-14
 
 Intro, dialogue, interactivity, and expanded gameplay.
