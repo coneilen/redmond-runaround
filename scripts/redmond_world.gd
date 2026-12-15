@@ -23,6 +23,7 @@ var rng := RandomNumberGenerator.new()
 var loop_sculpture: MeshInstance3D
 var loop_spin_time := 0.0
 var raccoon: Node3D
+var rooftop_donut: MeshInstance3D
 var raccoon_excited := 0.0
 var skipping_stone: MeshInstance3D
 var stone_origin := Vector3.ZERO
@@ -106,6 +107,7 @@ func _build_byte_size_mart() -> void:
 	var shop := _open_store("ByteSizeMart", Vector3(-48, 0, -24), Vector2(26, 18), 0.0, Color("f4b94f"), Color("e75750"), "BYTE SIZE MART", "OPEN 25 HOURS  •  LOW PRICES-ish")
 	# Donut rooftop mascot and striped awning.
 	var donut := Toon.torus(shop, 1.06, 2.48, Vector3(-10, 9.35, 9.75), Color("dc7335"))
+	rooftop_donut = donut
 	donut.rotation.x = PI * 0.5
 	Toon.torus(donut,1.09,2.45,Vector3(0,0.21,0),Color("fa649d"))
 	for i in range(24):

@@ -21,14 +21,42 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 	check(game.intro != null and game.intro.active, "The cinematic intro should play on launch")
-	game.intro.finish_intro()
+	var film: IntroDirector = game.intro
+	var first_stage_id := film.stage.get_instance_id()
+	check(absf(film.music.stream.get_length() - IntroDirector.INTRO_DURATION) < 0.03, "The score should last for the entire edit")
+	var completions := [0]
+	film.finished.connect(func(): completions[0] += 1)
+	film.seek_picture(8.9)
+	check(film.stage.cup.visible and film.stage.cup.position.y > 3 and film.stage.actors.Zeke.visible, "Zeke should end up wearing the coffee cup")
+	film.seek_picture(10.8)
+	var belly := film.stage.mascot.to_global(Vector3.UP * 0.8)
+	check(belly.distance_to(film.stage.donut.global_position) < 0.1, "The raccoon should pass through the middle of the rolling donut")
+	film.seek_picture(14.8)
+	check(film.stage.car.visible and not game.car.visible and not game.player.visible, "Stunt doubles should replace the gameplay car and player")
+	film.seek_picture(17.2)
+	check("$5" in film.stage.price.text, "Andrew should show the initial toll")
+	film.seek_picture(21.5)
+	check("$10" in film.stage.price.text and film.stage.donut.position.y < 1.1, "Andrew should double the fee after the donut lands")
+	var skip := InputEventKey.new()
+	skip.keycode = KEY_SPACE
+	skip.pressed = true
+	film._unhandled_input(skip)
+	film.finish_intro()
+	check(completions[0] == 1 and not film.stage.visible and not film.music.playing, "Skip should stop the film exactly once")
+	check(game.world.rooftop_donut.visible and game.player.visible and game.car.visible and game.world.npcs.Hansel.visible, "Skipping must restore the real cast, car and rooftop sign immediately")
 	await process_frame
 	await process_frame
 	check(game.hud.root.visible and game.hud.title_overlay.visible, "Skipping the intro should reveal the title screen")
 	game.replay_intro()
 	await process_frame
 	check(game.intro != null and game.intro.active, "The title screen should be able to replay the intro")
-	game.intro.finish_intro()
+	var replay: IntroDirector = game.intro
+	check(replay.stage.sequence == 0 and replay.stage.get_instance_id() != first_stage_id, "Replay should start from the clouds with a fresh stage")
+	replay.seek_picture(27.6)
+	check(replay._stamp.visible and replay.stage.mascot.visible and replay.stage.actors.Colin.visible, "The raccoon should photobomb the cast photo")
+	replay.seek_picture(IntroDirector.INTRO_DURATION - 0.001)
+	replay._process(0.01)
+	check(not replay.active and game.chase_camera.camera.current and game.car.engine_player.volume_db > -80, "Natural completion should restore the gameplay lens and engine mix")
 	await process_frame
 	await process_frame
 	check(game.hud.title_overlay.visible, "Replay should return to the title screen")

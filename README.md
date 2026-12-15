@@ -37,9 +37,13 @@ Slow down before exiting the car. If you get stuck, use **Recover**. Progress is
 
 ## Opening and conversations
 
-The game opens with an original 18-second cloud-logo and landmark-tour cinematic, backed by an original brass, xylophone, and pizzicato score. Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button. The title screen also has **Replay the Town Tour** if you missed it.
+The game opens with **The Great Donut Getaway**, a 28.8-second cartoon short. Byte Size Mart loses its rooftop sign, Zeke loses control of his coffee, and Colin somehow ends up chasing his own car. The original stereo score pairs brass and strings with woodwinds, bells, percussion and timed cartoon sound effects.
+
+Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button. The title screen also has **Replay the Town Tour** if you missed it.
 
 ![The original animated cloud-logo opening](docs/intro.png)
+
+![The school raccoon flips through a rolling donut](docs/donut-stunt.png)
 
 Every character offers dialogue choices, local jokes, mission directions, and playable control tutorials. Errands start only after you choose them. Town objects also offer choices and real effects, including espresso speed boosts, car repainting, a school bell, a raccoon, and a skippable pier stone.
 
@@ -118,7 +122,7 @@ godot --headless --path . --editor --quit
 godot --headless --path . --script res://tests/smoke_test.gd
 ```
 
-The smoke test performs 145 checks across the intro, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
+The smoke test performs 156 checks across the intro, portrait framing, cast dialogue, tutorials, interactive objects, collectibles, garage, walking/driving transitions, every mission, rival creation, unlocks, rewards, and enforcement. GitHub Actions runs the same checks on pushes and pull requests.
 
 Capture the rendered source game directly to `build/` on a Mac with a display:
 
@@ -127,6 +131,15 @@ mkdir -p build
 godot --path . --script res://tests/capture_game.gd -- --car --shot=driving
 godot --path . --script res://tests/capture_game.gd -- --talk=Hansel --shot=hansel
 godot --path . --script res://tests/capture_game.gd -- --cast
+godot --path . --script res://tests/capture_intro.gd -- --sheet
+```
+
+To render the opening without the skip button, use the source project and FFmpeg:
+
+```sh
+mkdir -p build/donut-film
+godot --path . --fixed-fps 30 --write-movie build/donut-film/frame.png --script res://tests/capture_intro.gd -- --film
+ffmpeg -framerate 30 -i build/donut-film/frame%08d.png -i assets/audio/intro_theme.wav -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart build/The-Great-Donut-Getaway.mp4
 ```
 
 ## Export for macOS ARM64
@@ -146,7 +159,7 @@ python3 tools/generate_audio.py
 python3 tools/generate_intro_audio.py
 ```
 
-These use only Python's standard library and recreate the eight gameplay WAV files and 18-second intro score deterministically.
+These use only Python's standard library and recreate the eight gameplay WAV files and the 44.1 kHz stereo intro score deterministically. The intro runs for 18 bars of 4/4 at 150 BPM, with two bars per sequence.
 
 ## Project layout
 

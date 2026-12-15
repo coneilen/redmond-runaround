@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — The Great Donut Getaway
+
+- Replaced the five-stop opening tour with a 28.8-second comedy short starring Eirini, Zeke, Omotola, Colin, Hansel, Andrew and a raccoon.
+- Added a stereo orchestral score and synchronized sound effects, from the first falling sign to the last camera shutter.
+- Added a separate film stage, fresh replay state, frame-accurate stills, a storyboard sheet and a clean movie capture mode.
+- Expanded the smoke suite to 156 checks, including music length, stunt timing, skip, replay and natural completion.
+
 ## 0.3.0 — Visual overhaul
 
 - Added ink outlines, a layered mountain sky, cel-shaded characters, new hairstyles and outfits, and animated conversation portraits.

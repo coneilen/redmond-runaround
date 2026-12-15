@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Synthesize Redmond Runaround's original 18-second intro theme.
+"""Synthesize The Great Donut Getaway, a stereo cartoon overture.
 
 Run from any directory with ``python3 tools/generate_intro_audio.py``.
-The score is a new 132 BPM, eight-bar D-major/B-minor/G-major composition,
-not an arrangement of any existing theme. Every sound is synthesized here;
-there are no samples, third-party packages, or nondeterministic inputs.
+Eighteen bars of 4/4 at 150 BPM. Every instrument and sight-gag cue is
+synthesized here; no samples or third-party packages are needed.
 """
 
 from array import array
@@ -14,10 +13,10 @@ import random
 import sys
 import wave
 
-RATE = 22_050
-DURATION = 18.0
+RATE = 44_100
+BEAT = 60.0 / 150.0
+DURATION = 72 * BEAT
 SAMPLE_COUNT = int(RATE * DURATION)
-BEAT = 60.0 / 132.0
 TAU = math.tau
 OUTPUT = Path(__file__).resolve().parents[1] / "assets" / "audio" / "intro_theme.wav"
 RNG = random.Random(731_905)
@@ -29,14 +28,57 @@ def frequency(midi):
 
 class Score:
     def __init__(self):
-        self.samples = [0.0] * SAMPLE_COUNT
+        self.left = [0.0] * SAMPLE_COUNT
+        self.right = [0.0] * SAMPLE_COUNT
+        self.pan = 0.0
 
     def add(self, start, values, gain=1.0):
         first = int(round(start * RATE))
+        left = gain * math.sqrt(1 - self.pan)
+        right = gain * math.sqrt(1 + self.pan)
         for offset, value in enumerate(values):
             index = first + offset
             if 0 <= index < SAMPLE_COUNT:
-                self.samples[index] += value * gain
+                self.left[index] += value * left
+                self.right[index] += value * right
+
+    def strings(self, start, duration, midi, gain=0.06):
+        """Two slightly detuned desks, with independent bow and vibrato."""
+        pan = self.pan
+        for side in (-1, 1):
+            self.pan = side * 0.66
+            hz = frequency(midi) * (1 + side * 0.0029)
+            values = []
+            for i in range(int(duration * RATE)):
+                t = i / RATE
+                p = TAU * hz * t + 0.28 * math.sin(TAU * (5.3 + 0.24 * side) * t)
+                env = min(1, t / 0.087, (duration - t) / 0.16)
+                sound = (math.sin(p) + 0.54 * math.sin(2*p) + 0.32 * math.sin(3*p)
+                         + 0.23 * math.sin(4*p) + 0.16 * math.sin(5*p) + 0.1 * math.sin(7*p))
+                values.append(sound * env * (0.37 + 0.14 * math.sin(math.pi * t / duration)))
+            self.add(start + (0.009 if side > 0 else 0), values, gain)
+        self.pan = pan
+
+    def reed(self, start, duration, midi, gain=0.12):
+        hz = frequency(midi)
+        values = []
+        for i in range(int(duration * RATE)):
+            t = i / RATE
+            p = TAU * hz * t + 0.13 * math.sin(34*t)
+            env = min(1, t / 0.014, (duration - t) / 0.055)
+            values.append(env * (math.sin(p) + 0.29 * math.sin(3*p) + 0.09 * math.sin(5*p)))
+        self.add(start, values, gain)
+
+    def slide(self, start, duration, low, high, gain=0.11, buzz=0.0):
+        """Integrated glissando, from a slide whistle to a plunger trombone."""
+        values = []
+        p = 0.0
+        for i in range(int(duration * RATE)):
+            u = i / (duration * RATE)
+            p += TAU * low * (high / low) ** u / RATE
+            env = math.sin(math.pi * u) ** 0.45
+            values.append(env * (math.sin(p) + buzz * (math.sin(2*p) + 0.55*math.sin(3*p))))
+        self.add(start, values, gain)
 
     def brass(self, start, duration, midi, gain=0.12):
         """A rounded brass-like additive synth with a quick expressive bite."""
@@ -49,7 +91,7 @@ class Score:
             attack = min(1.0, t / 0.018)
             release = min(1.0, (duration - t) / 0.105)
             body = 0.93 + 0.07 * math.exp(-t * 7.0)
-            phase = phase_step * i
+            phase = phase_step * i + 0.19 * math.sin(32*t) + 0.8 * math.exp(-t*58)
             tone = (
                 math.sin(phase)
                 + 0.46 * math.sin(2.0 * phase)
@@ -206,85 +248,120 @@ def compose():
         score.brass(2.55, 0.43, midi, 0.085)
     score.kick(2.78, 0.14)
 
-    # Eight original bars. Melody entries are MIDI notes at eighth-note
-    # positions; None is a deliberate syncopated breath. This melody and the
-    # D-Bm-G-A / Em-A-G-D harmonic plan were written specifically for this game.
-    melody = [
-        [74, None, 78, 81, 83, 81, 78, 76],
-        [74, 76, 78, None, 83, 81, 78, 74],
-        [79, 81, 83, 86, 83, 81, 79, 78],
-        [76, 78, 81, None, 85, 83, 81, 78],
-        [76, None, 79, 83, 86, 83, 79, 76],
-        [81, 83, 85, 88, 85, 83, 81, 79],
-        [79, 83, 86, 88, 90, 88, 86, 83],
-        [86, 85, 83, 81, 78, 81, 86, 90],
+    score.strings(0.12, 2.68, 69, 0.086)
+    score.strings(0.38, 2.52, 78, 0.072)
+    score.strings(0.83, 2.23, 54, 0.104)
+    # Each row is one bar: bass, harmony, soloist, eighth-note events.
+    # Negative entries extend a note; zeros leave room for a visual punchline.
+    bars = [
+        (38, (54,57,62), score.brass, [74,-1,69,71,78,-1,76,74]),  # rooftop
+        (47, (54,59,62), score.reed,  [71,69,66,62,59,62,66,69]),
+        (43, (55,59,62), score.reed,  [71,74,79,-1,83,81,79,74]),  # flying latte
+        (45, (55,61,64), score.xylophone, [76,73,69,64,0,0,0,0]),
+        (40, (55,59,64), score.reed,  [64,67,71,76,79,83,88,-1]),  # school
+        (45, (55,61,64), score.brass, [85,81,76,73,81,-1,0,69]),
+        (38, (54,57,62), score.brass, [74,-1,69,71,78,-1,76,74]),  # chase
+        (42, (52,58,61), score.reed,  [73,76,78,82,85,82,78,76]),
+        (47, (54,59,62), score.reed,  [47,0,54,55,54,0,50,0]),     # toll
+        (40, (56,59,62), score.xylophone, [64,68,71,74,80,83,80,74]),
+        (45, (55,61,64), score.reed,  [45,-1,0,0,0,0,0,0]),       # stunned pause
+        (45, (55,61,64), score.reed,  [57,0,61,64,69,0,73,76]),
+        (43, (55,59,62), score.brass, [79,-1,74,76,83,-1,81,79]),  # group rush
+        (45, (57,61,64), score.reed,  [76,79,81,85,88,-1,85,81]),
     ]
-    chords = [
-        (50, [62, 66, 69]),
-        (47, [59, 62, 66]),
-        (43, [59, 62, 67]),
-        (45, [61, 64, 69]),
-        (40, [59, 62, 67]),
-        (45, [61, 64, 69]),
-        (43, [59, 62, 67]),
-        (50, [62, 66, 69]),
-    ]
-    tour_start = 3.0
-    for bar in range(8):
-        bar_start = tour_start + bar * 4.0 * BEAT
-        root, chord = chords[bar]
-
-        # Brass punches on the edges of the beat, alternating with the bass.
-        for beat_in_bar, length in [(0.0, 0.42), (1.5, 0.24), (2.5, 0.30)]:
-            for chord_note in chord:
-                score.brass(bar_start + beat_in_bar * BEAT, length, chord_note, 0.056)
-        for beat_in_bar, interval in [(0.0, 0), (0.75, 0), (1.5, 7), (2.0, 12), (2.75, 7), (3.5, 0)]:
-            score.pizzicato(bar_start + beat_in_bar * BEAT, 0.40 * BEAT + 0.08, root + interval, 0.19)
-
-        for step, midi in enumerate(melody[bar]):
-            if midi is None:
+    for bar, (root, chord, solo, notes) in enumerate(bars):
+        start = (bar + 2) * 4 * BEAT
+        quiet = bar in (3, 8, 10, 11)
+        chase = bar in (6, 7, 12, 13)
+        score.pan = -0.24 if solo == score.reed else 0.23
+        for step, note in enumerate(notes):
+            if note <= 0:
                 continue
-            note_start = bar_start + step * 0.5 * BEAT
-            score.xylophone(note_start, 0.46, midi, 0.145)
-            if step in (0, 4, 7):
-                score.glock(note_start, 0.64, midi + 12, 0.028)
+            t = start + step * BEAT / 2
+            length = 0.41 if notes[step+1:step+2] == [-1] else 0.19
+            solo(t, length, note, 0.19 if solo == score.brass else 0.115)
+            if chase:
+                score.xylophone(t, 0.32, note, 0.08)
+            if not quiet and step in (0, 4):
+                score.glock(t, 0.55, note + 12, 0.04)
+        if bar == 10:
+            continue
+        score.pan = 0.0
+        for beat in range(2 if bar == 3 else 4):
+            t = start + BEAT * beat
+            score.pizzicato(t, 0.32, root + [0, 12, 7, 12][beat], 0.22)
+            if not quiet:
+                if beat % 2:
+                    score.snare(t, 0.10)
+                else:
+                    score.kick(t, 0.18)
+                score.hat(t + 0.2, 0.024)
+            if chase:
+                score.strings(t + 0.19, 0.21, chord[beat % 3] + 12, 0.108)
+        if not quiet:
+            score.strings(start, 1.6, chord[0], 0.072)
+            score.strings(start, 1.6, chord[2], 0.06)
+            for note in chord:
+                for offset in (0.2, 0.6, 1.18):
+                    score.brass(start + offset, 0.21, note, 0.072)
 
-        # A buoyant kick/snare groove with very light sixteenth-note shaker.
-        for beat_in_bar in range(4):
-            beat_start = bar_start + beat_in_bar * BEAT
-            if beat_in_bar in (0, 2):
-                score.kick(beat_start, 0.22 if beat_in_bar == 0 else 0.19)
-            else:
-                score.snare(beat_start, 0.105)
-            score.hat(beat_start, 0.030, beat_in_bar == 3)
-            score.hat(beat_start + 0.5 * BEAT, 0.026)
-            for subdivision in (0.25, 0.75):
-                score.hat(beat_start + subdivision * BEAT, 0.012)
-        if bar % 2 == 0:
-            score.cymbal(bar_start, 0.68, 0.026)
+    # Foley is part of the same render: skipping cannot leave a stray sound.
+    score.pan = 0.0
+    score.cloud_whoosh(2.72, 1.28, 0.066)
+    score.slide(4.42, 0.78, 1060, 117)
+    score.kick(5.2, 0.37)
+    score.cymbal(5.2, 0.76, 0.08)
+    score.slide(5.22, 0.3, 92, 360, 0.16, 0.6)
+    score.cloud_whoosh(6.78, 0.8, 0.11)
+    score.slide(7.2, 0.77, 505, 1600, 0.064)
+    score.slide(8.04, 0.76, 1600, 505, 0.064)
+    score.glock(8.8, 0.75, 89, 0.18)
+    score.xylophone(8.81, 0.29, 56, 0.21)
+    score.slide(10.04, 0.75, 243, 985, 0.075)
+    score.cymbal(11.6, 0.8, 0.065)
+    for note in (62, 66, 69, 74):
+        score.brass(11.6, 0.58, note, 0.106)
+    for t in (13.24, 13.51):
+        score.slide(t, 0.21, 387, 354, 0.105, 0.66)
+        score.slide(t, 0.21, 484, 443, 0.085, 0.66)
+    for i in range(8):
+        score.pizzicato(14.52 + 0.18*i, 0.145, 48 + 7*(i%2), 0.19)
+    score.slide(17.73, 0.65, 303, 1320, 0.08)
+    score.slide(18.45, 0.75, 1320, 85, 0.09)
+    score.kick(19.2, 0.37)
+    score.slide(19.21, 0.69, 180, 61, 0.21, 0.68)
+    score.snare(20.46, 0.16)
+    for i, note in enumerate((83, 88)):
+        score.glock(20.61 + i*0.12, 0.78, note, 0.13)
+    # Camera timer, one very late arrival, shutter and a big D6/9 button.
+    for i in range(3):
+        score.reed(24.0 + i*0.8, 0.11, 93, 0.077)
+    for i in range(12):
+        score.snare(25.6 + i*0.085, 0.022 + 0.007*i)
+    score.slide(25.95, 0.84, 190, 938, 0.13, 0.22)
+    score.snare(26.8, 0.35)
+    score.hat(26.86, 0.17, True)
+    for note in (38, 50, 57, 62, 66, 71, 76, 81):
+        score.brass(27.2, 0.94, note, 0.117)
+        score.strings(27.2, 1.37, note, 0.054)
+    score.kick(27.2, 0.28)
+    score.cymbal(27.2, 1.2, 0.095)
+    score.glock(27.2, 1.36, 90, 0.122)
+    score.pizzicato(28.25, 0.38, 38, 0.31)
 
-    # Final unison-button chord, synchronized with the last road/car framing.
-    final_hit = tour_start + 7.0 * 4.0 * BEAT + 3.0 * BEAT
-    for midi in [50, 57, 62, 66, 69, 74]:
-        score.brass(final_hit, 0.76, midi, 0.092)
-    score.glock(final_hit, 0.82, 90, 0.065)
-    score.kick(final_hit, 0.25)
-    score.cymbal(final_hit, 0.83, 0.048)
-
-    # Gentle master saturation and deterministic normalization. A short final
-    # fade prevents a tail click while retaining the full 18.000-second file.
-    peak = max(abs(value) for value in score.samples)
+    # Cross-feed the hall's early reflections and normalize both sides together.
+    for i in range(SAMPLE_COUNT - 1, 3800, -1):
+        score.left[i] += 0.15*score.right[i-1521] + 0.08*score.left[i-3271]
+        score.right[i] += 0.13*score.left[i-2003] + 0.09*score.right[i-3800]
+    peak = max(max(map(abs, score.left)), max(map(abs, score.right)))
     scale = 0.94 / max(peak, 1.0e-9)
     pcm = array("h")
     fade_samples = int(0.14 * RATE)
-    for index, value in enumerate(score.samples):
-        master = math.tanh(value * scale * 1.25) / math.tanh(1.25)
-        if index < int(0.012 * RATE):
-            master *= index / (0.012 * RATE)
-        remaining = SAMPLE_COUNT - index
-        if remaining < fade_samples:
-            master *= remaining / fade_samples
-        pcm.append(int(round(max(-1.0, min(1.0, master)) * 32760.0)))
+    for index, frame in enumerate(zip(score.left, score.right)):
+        fade = min(1.0, index / (0.012 * RATE), (SAMPLE_COUNT-index) / fade_samples)
+        for value in frame:
+            master = math.tanh(value * scale * 1.45) / math.tanh(1.45)
+            pcm.append(round(master * fade * 32760.0))
     if sys.byteorder != "little":
         pcm.byteswap()
     return pcm
@@ -294,11 +371,11 @@ def main():
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     pcm = compose()
     with wave.open(str(OUTPUT), "wb") as wav:
-        wav.setnchannels(1)
+        wav.setnchannels(2)
         wav.setsampwidth(2)
         wav.setframerate(RATE)
         wav.writeframes(pcm.tobytes())
-    print(f"Generated {OUTPUT} | {DURATION:.3f}s | {RATE} Hz | mono | 16-bit PCM")
+    print(f"Generated {OUTPUT} | {DURATION:.3f}s | {RATE} Hz | stereo | 16-bit PCM")
 
 
 if __name__ == "__main__":

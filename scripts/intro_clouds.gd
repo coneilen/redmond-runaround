@@ -35,8 +35,8 @@ func _draw() -> void:
 	_draw_sparkles()
 
 func _draw_sky() -> void:
-	var top := Color("142b40")
-	var horizon := Color("367485")
+	var top := Color("277eee")
+	var horizon := Color("92efff")
 	var bands := 48
 	for i in range(bands):
 		var fraction := float(i) / float(bands - 1)
@@ -101,7 +101,7 @@ func _draw_cloud_bank(side: float, amount: float) -> void:
 		var bob := sin(clock * 1.35 + float(i) * 0.9) * 7.0 * unit
 		var center := Vector2(base_x + anchor.x * unit * -direction, anchor.y * size.y + bob)
 		var cloud_scale := unit * (1.10 + 0.12 * float(i % 3))
-		_draw_cloud(center, cloud_scale, CREAM, Color("9bcfca"))
+		_draw_cloud(center, cloud_scale, Color("fffdf0"), Color("a4d5f3"))
 
 func _draw_cloud(center: Vector2, cloud_scale: float, fill: Color, shadow: Color) -> void:
 	if cloud_scale <= 0.0:
