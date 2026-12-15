@@ -37,7 +37,7 @@ Slow down before exiting the car. If you get stuck, use **Recover**. Progress is
 
 ## Opening and conversations
 
-The game opens with **The Great Donut Getaway**, a 44-second cartoon short. Byte Size Mart loses its rooftop sign, Zeke loses control of his coffee, and Colin somehow ends up chasing his own car. The original theme, **Quirky Cartoon Romp**, pairs flute, trumpet, tuba and drums with timed cartoon sound effects.
+The game opens with **The Great Donut Getaway**, a 44-second cartoon short. Byte Size Mart loses its rooftop sign, Zeke loses control of his coffee, and Colin somehow ends up chasing his own car. The original theme, **Quirky Cartoon Romp**, uses recorded orchestral samples, from the opening horn fanfare to the trombone slide as the donut lands.
 
 Skip it with Enter, Space, Escape, E, gamepad A/Start, or the on-screen button. The title screen also has **Replay the Town Tour** if you missed it.
 
@@ -154,15 +154,17 @@ The script exports `dist/RedmondRunaround.app`, ad-hoc signs it if `codesign` is
 
 ## Regenerate original audio
 
-Godot plays the bundled WAV files directly. Only developers rebuilding the intro need [GeneralUser GS 2.0.3](https://www.schristiancollins.com/generaluser.php), `abc2midi` and FluidSynth. Place `GeneralUser-GS.sf2` in the ignored `build/` folder, or pass the path to the script.
+Godot plays the bundled WAV files directly. The gameplay audio generator uses the Python standard library. To rebuild the opening, install the offline renderer dependencies and download the selected CC0 orchestral recordings into the ignored `build/vsco/` cache:
 
 ```sh
 python3 tools/generate_audio.py
-brew install abcmidi fluid-synth
-python3 tools/generate_intro_audio.py
+python3 -m venv build/audio-env
+build/audio-env/bin/pip install numpy scipy soundfile
+build/audio-env/bin/python tools/orchestra.py
+build/audio-env/bin/python tools/generate_intro_audio.py
 ```
 
-The gameplay generator uses only Python's standard library. The intro generator compiles [the ABC score](tools/quirky_cartoon_romp.abc) to `build/Quirky-Cartoon-Romp.mid`, renders the instruments, and mixes the sound effects into `assets/audio/intro_theme.wav` at 44.1 kHz stereo. The 32 bars at 174 BPM include a 3/4 bar and a 5/4 bar. Keep the beat cues in `scripts/intro_director.gd` in sync when editing the score.
+The [full orchestral arrangement](tools/romp_score.py) develops the hook from the [four-part ABC sketch](tools/quirky_cartoon_romp.abc). The renderer uses the arrangement directly to select articulations, alternate takes, seat each section and mix the hall reflections into `assets/audio/intro_theme.wav` at 44.1 kHz stereo. The 32 bars at 174 BPM include a 3/4 bar and a 5/4 bar. Keep the beat cues in `scripts/intro_director.gd` in sync when editing the score.
 
 ## Project layout
 

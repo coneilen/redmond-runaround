@@ -6,7 +6,7 @@ mkdir -p dist
 touch dist/.gdignore
 
 GODOT_BIN="${GODOT_BIN:-godot}"
-VERSION="${VERSION:-0.4.1}"
+VERSION="${VERSION:-0.4.2}"
 APP="dist/RedmondRunaround.app"
 ARCHIVE="dist/RedmondRunaround-v${VERSION}-macos-arm64.zip"
 

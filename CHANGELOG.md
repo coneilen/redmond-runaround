@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2 — Orchestral opening
+
+- Reorchestrated Quirky Cartoon Romp with recorded brass, woodwinds, string sections, harp, mallets and orchestral percussion from VSCO 2 Community Edition.
+- Added off-beat brass answers, Lydian key changes, a muted trumpet and bassoon exchange, and a full ensemble stinger timed to the photo.
+- Added a reproducible offline sample renderer. The 128-beat cut and stereo WAV playback remain compatible with the existing game.
+
 ## 0.4.1 — Quirky Cartoon Romp
 
 - Set the opening to the full four-part ABC composition at 174 BPM. Godot plays a stereo General MIDI render with synchronized cartoon effects.
