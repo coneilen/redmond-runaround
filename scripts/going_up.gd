@@ -826,6 +826,15 @@ func choose_evidence(kind: String) -> void:
 func _announce(title: String, text: String) -> void:
 	game.missions.announcement.emit(title, text)
 
+func cancel_job() -> void:
+	_cleanup_job()
+	active_job = 0
+	phase = ""
+	if game and game.missions and game.missions.active_id >= 7:
+		game.missions.active_id = -1
+		game.missions.time_left = 0.0
+		game.missions.changed.emit()
+
 func _cleanup_job() -> void:
 	if camera_mode and camera_mode.active:
 		camera_mode.close()

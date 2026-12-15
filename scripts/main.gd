@@ -82,6 +82,8 @@ func _ready() -> void:
 	hud.intro_requested.connect(replay_intro)
 	hud.pause_requested.connect(pause_game)
 	hud.resume_requested.connect(resume_game)
+	hud.restart_requested.connect(restart_game)
+	hud.exit_requested.connect(exit_game)
 	hud.guide_requested.connect(open_guide)
 	hud.minimap.roads = world.road_rects
 
@@ -300,6 +302,50 @@ func resume_game() -> void:
 	hud.set_pause(false)
 	chase_camera.input_enabled = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func restart_game() -> void:
+	if is_instance_valid(missions.episode):
+		missions.episode.cancel_job()
+	missions.clear_objectives()
+	missions.active_id = -1
+	missions.time_left = 0.0
+	missions.collected_count = 0
+	missions.changed.emit()
+	ruckus.chasing = false
+	ruckus.value = 0.0
+	ruckus.quiet_time = 0.0
+	if is_instance_valid(ruckus.enforcer):
+		ruckus.enforcer.pursuing = false
+		ruckus.enforcer.hide()
+	if in_car:
+		_exit_car()
+	if world.sights.riding:
+		world.sights.riding = false
+		player.set_active(true)
+	car.apply_vehicle(selected_car)
+	car.set_color(Color(car_color))
+	car.rotation = Vector3(0, -PI * 0.5, 0)
+	car.reset_car(Vector3(-31, 0.9, 0))
+	player.boost_time = 0.0
+	player.reset_to(Vector3(-40, 0.3, -5))
+	player.avatar.rotation.y = 0.0
+	chase_camera.camera.current = true
+	chase_camera.set_target(player, false)
+	chase_camera.yaw = 0.69
+	chase_camera.global_position = player.global_position + Vector3.UP * 2
+	hud.pin = ""
+	hud.minimap.waypoint = Vector2.INF
+	hud.set_pause(false)
+	get_tree().paused = false
+	start_game()
+	_on_announcement("RESTARTED", "Back outside Byte Size Mart. Ready when you are!")
+
+func exit_game() -> void:
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	stop_audio()
+	await get_tree().create_timer(0.1).timeout
+	get_tree().quit()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not started or get_tree().paused or (is_instance_valid(intro) and intro.active):

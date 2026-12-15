@@ -5,6 +5,8 @@ signal start_requested
 signal intro_requested
 signal pause_requested
 signal resume_requested
+signal restart_requested
+signal exit_requested
 signal guide_requested
 const Guide := preload("res://scripts/town_guide.gd")
 var directory := preload("res://scripts/directory.gd").new()
@@ -15,6 +17,7 @@ var root: Control
 var game_layer: Control
 var title_overlay: Control
 var pause_overlay: Control
+var pause_resume: Button
 var mission_label: Label
 var timer_label: Label
 var cups_label: Label
@@ -161,11 +164,11 @@ func _build_title() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title_overlay.add_child(center)
-	var panel := _panel(center, Vector2.ZERO, Vector2(720, 635))
-	panel.custom_minimum_size = Vector2(720, 635)
+	var panel := _panel(center, Vector2.ZERO, Vector2(720, 690))
+	panel.custom_minimum_size = Vector2(720, 690)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 17)
+	box.add_theme_constant_override("separation", 15)
 	panel.add_child(box)
 	var eyebrow := _label(box, "WELCOME TO", 17, Color("79dfce"))
 	eyebrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -199,6 +202,16 @@ func _build_title() -> void:
 	replay.add_theme_stylebox_override("pressed", _style(Color("3a9c86")))
 	replay.pressed.connect(func(): intro_requested.emit())
 	box.add_child(replay)
+	var exit_btn := Button.new()
+	exit_btn.text = "EXIT GAME"
+	exit_btn.custom_minimum_size = Vector2(360, 44)
+	exit_btn.add_theme_font_size_override("font_size", 17)
+	exit_btn.add_theme_color_override("font_color", Color("ffd7dc"))
+	exit_btn.add_theme_stylebox_override("normal", _style(Color("453458")))
+	exit_btn.add_theme_stylebox_override("hover", _style(Color("7a334a")))
+	exit_btn.add_theme_stylebox_override("pressed", _style(Color("bd4549")))
+	exit_btn.pressed.connect(func(): exit_requested.emit())
+	box.add_child(exit_btn)
 	var controls := _label(box, "Keyboard + mouse  •  Controller supported\nOriginal characters, places, artwork and music", 14, Color("8faebb"))
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -210,25 +223,46 @@ func _build_pause() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pause_overlay.add_child(center)
-	var panel := _panel(center, Vector2.ZERO, Vector2(500, 320))
-	panel.custom_minimum_size = Vector2(500, 320)
+	var panel := _panel(center, Vector2.ZERO, Vector2(500, 440))
+	panel.custom_minimum_size = Vector2(500, 440)
 	var box := VBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 22)
+	box.add_theme_constant_override("separation", 16)
 	panel.add_child(box)
 	var title := _label(box, "PAUSED", 48, Color("fff0b5"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var tip := _label(box, "The raccoons will wait for you.", 18, Color("c9d8dc"))
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var resume := Button.new()
-	resume.text = "KEEP RUNAROUNDING"
-	resume.custom_minimum_size = Vector2(330, 58)
-	resume.add_theme_font_size_override("font_size", 21)
-	resume.add_theme_stylebox_override("normal", _style(Color("3a9c86")))
-	resume.add_theme_stylebox_override("hover", _style(Color("52b69b")))
-	resume.pressed.connect(func(): resume_requested.emit())
-	box.add_child(resume)
-	resume.grab_focus()
+	pause_resume = Button.new()
+	pause_resume.text = "RESUME"
+	pause_resume.custom_minimum_size = Vector2(330, 56)
+	pause_resume.add_theme_font_size_override("font_size", 21)
+	pause_resume.add_theme_stylebox_override("normal", _style(Color("3a9c86")))
+	pause_resume.add_theme_stylebox_override("hover", _style(Color("52b69b")))
+	pause_resume.add_theme_stylebox_override("pressed", _style(Color("2e7e6c")))
+	pause_resume.pressed.connect(func(): resume_requested.emit())
+	box.add_child(pause_resume)
+	var restart := Button.new()
+	restart.text = "RESTART"
+	restart.custom_minimum_size = Vector2(330, 54)
+	restart.add_theme_font_size_override("font_size", 20)
+	restart.add_theme_color_override("font_color", Color("fff0b5"))
+	restart.add_theme_stylebox_override("normal", _style(Color("28546a")))
+	restart.add_theme_stylebox_override("hover", _style(Color("32758a")))
+	restart.add_theme_stylebox_override("pressed", _style(Color("1f4254")))
+	restart.pressed.connect(func(): restart_requested.emit())
+	box.add_child(restart)
+	var exit_btn := Button.new()
+	exit_btn.text = "EXIT GAME"
+	exit_btn.custom_minimum_size = Vector2(330, 54)
+	exit_btn.add_theme_font_size_override("font_size", 20)
+	exit_btn.add_theme_color_override("font_color", Color("ffffff"))
+	exit_btn.add_theme_stylebox_override("normal", _style(Color("c13d4f")))
+	exit_btn.add_theme_stylebox_override("hover", _style(Color("e65e58")))
+	exit_btn.add_theme_stylebox_override("pressed", _style(Color("9a2c3b")))
+	exit_btn.pressed.connect(func(): exit_requested.emit())
+	box.add_child(exit_btn)
+	pause_resume.grab_focus()
 	pause_overlay.hide()
 
 func _panel(parent: Node, pos: Vector2, panel_size: Vector2) -> PanelContainer:
@@ -300,6 +334,8 @@ func set_pause(value: bool) -> void:
 	pause_overlay.visible = value
 	if value:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if is_instance_valid(pause_resume):
+			pause_resume.grab_focus()
 
 func _process(delta: float) -> void:
 	if not pin.is_empty():

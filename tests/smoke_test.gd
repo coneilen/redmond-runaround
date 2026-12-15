@@ -426,6 +426,19 @@ func _run() -> void:
 	var cups_before_fine: int = game.cups
 	game.ruckus.resolve_busted()
 	check(game.cups == cups_before_fine - 5 and not game.ruckus.chasing, "Getting caught should charge a fine and end the chase")
+	game.missions.start_mission(0)
+	game.ruckus.add_ruckus(100.0)
+	game.player.reset_to(Vector3(10, 0.3, 10))
+	var esc_press := InputEventAction.new()
+	esc_press.action = "pause"
+	esc_press.pressed = true
+	game.hud._input(esc_press)
+	var pause_buttons: Array[String] = []
+	for btn in game.hud.pause_overlay.find_children("*", "Button", true, false):
+		pause_buttons.append((btn as Button).text)
+	check(paused and game.hud.pause_overlay.visible and "RESUME" in pause_buttons and "RESTART" in pause_buttons and "EXIT GAME" in pause_buttons, "Escape should open the pause menu with Resume, Restart, and Exit Game")
+	game.hud.restart_requested.emit()
+	check(not paused and not game.hud.pause_overlay.visible and game.missions.active_id == -1 and not game.ruckus.chasing and game.player.global_position.distance_to(Vector3(-40, 0.3, -5)) < 1.0, "Restart should clear active missions/chases and return Colin outside Byte Size Mart")
 	print("SMOKE TEST: %s (%d checks, %d failures)" % ["PASS" if failures.is_empty() else "FAIL", checks_run, failures.size()])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(game.save_path))
 	game.stop_audio()
