@@ -5,6 +5,7 @@ extends Node
 ## temporary and are restored on completion, retry or failure.
 
 const VANTAGE_BOUNCE := Vector3(-92, 0.2, -198)
+const Props := preload("res://scripts/episode_props.gd")
 const VANTAGE_TOAST := Vector3(-43, 0.2, -166)
 const REFUGE_POINT := Vector3(-130, 0.2, 26)
 const STUDIO_POINT := Vector3(129, 0.2, -163)
@@ -109,7 +110,7 @@ func begin(job_id: int) -> void:
 
 func _start_photos() -> void:
 	fee_sign.show()
-	fee_label.text = "DEPARTMENT OF GOING UP\n404 FLOORS • 1 CUP EACH\nNEXT FLOOR: 404"
+	fee_label.text = "404 FLOORS • 1 CUP EACH\nNEXT FLOOR: 404"
 	_stage("Chaitanya", Vector3(-82, 0.0, -205), -PI / 2)
 	_play(_opening_shots(), _after_opening)
 
@@ -128,10 +129,12 @@ func _start_trail() -> void:
 			elephant_radius = animal.radius
 			animal.origin = Vector3(-131.8, 0, 26)
 			animal.radius = 0.55
+			# Face the fence for the handoff. The trunk's pitch and timing still
+			# come from the normal wildlife animation.
+			animal.presentation_yaw = PI/2
 			envelope = Node3D.new()
 			animal.trunk.add_child(envelope)
-			Toon.box(envelope, Vector3(0.34, 0.05, 0.48), Vector3(0, -0.30, 0.89), Color("fff3cf"))
-			Toon.box(envelope, Vector3(0.35, 0.02, 0.12), Vector3(0, -0.27, 0.89), Color("a33650"))
+			Props.letter(envelope)
 			break
 	_play(_refuge_shots(), func():
 		phase = "refuge"
@@ -439,6 +442,7 @@ func _try_handoff() -> void:
 		return
 	if is_instance_valid(envelope):
 		envelope.queue_free()
+	elephant.presentation_yaw = INF
 	game._play_sound("pickup")
 	for marker in markers:
 		marker.complete()
@@ -483,6 +487,7 @@ func _start_tail() -> void:
 	van.active = false
 	add_child(van)
 	van.set_color(Color("7252a4"))
+	Props.courier(van)
 	van_index = 1
 	van_parked = false
 	lost_time = 0.0
@@ -837,6 +842,7 @@ func _cleanup_job() -> void:
 	if elephant:
 		elephant.origin = elephant_origin
 		elephant.radius = elephant_radius
+		elephant.presentation_yaw = INF
 		elephant = null
 	if is_instance_valid(van):
 		van.queue_free()
@@ -850,38 +856,23 @@ func _build_aftermath() -> void:
 	fee_sign = Node3D.new()
 	fee_sign.position = Vector3(-79, 0, -205)
 	add_child(fee_sign)
-	Toon.box(fee_sign, Vector3(0.35, 2.9, 5.8), Vector3(0, 8.0, 0), Color("27243e"))
-	Toon.cylinder(fee_sign, 0.13, 8.0, Vector3(0, 4.0, -2.2), Color("586875"))
-	Toon.cylinder(fee_sign, 0.13, 8.0, Vector3(0, 4.0, 2.2), Color("586875"))
-	fee_label = Toon.label(fee_sign, "", Vector3(-0.23, 8.0, 0), 39, Color("ffda64"))
-	fee_label.rotation.y = -PI / 2
-	fee_label.pixel_size = 0.009
-	fee_sign.rotation.y = -0.35
-	var board := Node3D.new()
-	board.position = Vector3(-28, 0, -16)
-	add_child(board)
-	Toon.box(board, Vector3(2.6, 1.7, 0.22), Vector3(0, 1.9, 0), Color("315a75"))
-	Toon.cylinder(board, 0.09, 1.8, Vector3(0, 0.9, 0), Color("586875"))
-	bulletin = Toon.label(board, "POCKET GUIDE\nCIVIC EXPERIMENTS • PAGE 3", Vector3(0, 1.9, 0.14), 28, Color("fff0b5"))
-	bulletin.pixel_size = 0.007
+	fee_label = Props.fee_notice(fee_sign)
+	bulletin = Props.noticeboard(self)
 	headline = game.world.sights.studio_headline
 	director_coon = game.world.raccoon.duplicate() as Node3D
 	add_child(director_coon)
 	director_coon.position = Vector3(-73, 0.0, -153)
-	Toon.box(director_coon, Vector3(0.28, 0.34, 0.08), Vector3(0, 0.65, -0.48), Color("ffda64"))
-	director_tag = Toon.label(director_coon, "DIRECTOR", Vector3(0, 2.25, 0), 32, Color("ffda64"))
-	director_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	director_tag.pixel_size = 0.008
+	director_tag = Props.director(director_coon)
 
 func apply_aftermath() -> void:
 	fee_sign.visible = active_job >= 7 or not ending.is_empty()
 	if ending == "broadcast":
-		fee_label.text = "DEPARTMENT OF GOING UP\nCLOSED FOR CORRECTION\nREFUNDS AT RAINCHECK TV"
+		fee_label.text = "CLOSED FOR CORRECTION\nREFUNDS AT RAINCHECK TV"
 		director_tag.text = "DIRECTOR OF REFUNDS"
 		headline.text = "CORRECTION: NEXT FLOOR NOT FOUND"
 		bulletin.text = "RAINCHECK TV\nNEXT FLOOR NOT FOUND\nREFUNDS ON AIR"
 	elif ending == "demonstration":
-		fee_label.text = "DEPARTMENT OF GOING UP\nFLOOR 404: STILL MISSING\nFREE BOUNCE WITH REFUND"
+		fee_label.text = "FLOOR 404: STILL MISSING\nFREE BOUNCE WITH REFUND"
 		director_tag.text = "DIRECTOR OF GOING UP"
 		headline.text = "PUBLIC DEMO: FLOOR 404 STILL MISSING"
 		bulletin.text = "PUBLIC DEMO\nFLOOR 404 CONFIRMED MISSING\nRACCOON PROMOTED"

@@ -23,6 +23,7 @@ class Animal:
 	var radius: float
 	var phase: float
 	var angle: float
+	var presentation_yaw := INF
 
 var animals: Array[Animal] = []
 var focus: ToonPlayer
@@ -368,6 +369,8 @@ func _process(delta: float) -> void:
 		var dir := Vector3(cos(a.angle),0,-sin(a.angle))
 		a.root.position = a.origin + dir*a.radius*sin(cycle)
 		a.root.rotation.y = a.angle + (atan(cos(cycle)*4.5) if a.radius > 0 else 0.0)
+		if is_finite(a.presentation_yaw):
+			a.root.rotation.y = a.presentation_yaw + .13*sin(cycle)
 		var interested := focus.controls_enabled and a.root.position.distance_squared_to(focus.position) < 25
 		var glance := a.root.to_local(focus.position)
 		a.head.rotation.y = clampf(atan2(glance.x,glance.z),-.91,.91) if interested else .19*sin(cycle*2)

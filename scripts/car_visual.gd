@@ -116,6 +116,9 @@ static func _fleet_body(root: Node3D, paint: StandardMaterial3D, model: String) 
 	var h := size.y
 	var glass := Color("366188")
 	var cab := -z + (1.32 if bus else 0.64)
+	var branding := Node3D.new()
+	branding.name = "Branding"
+	root.add_child(branding)
 	_shell(root, [Vector4(-0.12,w-0.11,-z,z), Vector4(0.14,w,-z,z), Vector4(0.86,w,-z+0.05,z)], paint)
 	_shell(root, [Vector4(0.85,w,cab,z), Vector4(h-0.12,w-0.05,cab,z), Vector4(h,w-0.2,cab+0.09,z-0.12)], paint)
 	Toon.box(root, Vector3(size.x-0.14,0.13,z-cab), Vector3(0,h,(z+cab)/2), Color("fff0c9"))
@@ -136,7 +139,7 @@ static func _fleet_body(root: Node3D, paint: StandardMaterial3D, model: String) 
 		for i in range(count):
 			var pane := Toon.box(root, Vector3(0.12,0.85,0.78 if bus else 1.24), Vector3(side*(w-0.01),1.54,cab+0.56+i*0.9), glass)
 			Toon.box(pane, Vector3(0.14,0.11,0.73), Vector3(0,-0.23,0), Color("72cde2"))
-		var decal := Toon.label(root, "REDMOND RIDGE   •   07" if bus else "BYTE SIZE\nEXPRESS", Vector3(side*(w+0.04),0.85 if bus else 1.43,0.82), 36 if bus else 41, INK)
+		var decal := Toon.label(branding, "REDMOND RIDGE   •   07" if bus else "BYTE SIZE\nEXPRESS", Vector3(side*(w+0.04),0.85 if bus else 1.43,0.82), 36 if bus else 41, INK)
 		decal.rotation.y = side*PI/2
 		decal.outline_size = 0
 		if bus:
@@ -150,7 +153,7 @@ static func _fleet_body(root: Node3D, paint: StandardMaterial3D, model: String) 
 		else:
 			Toon.box(root, Vector3(0.06,1.33,0.1), Vector3(0,1.17,z+0.02), INK)
 	if not bus:
-		Toon.torus(root,0.23,0.48,Vector3(0,2.21,0.61), Color("ff72aa")).rotation.x = PI/2
+		Toon.torus(branding,0.23,0.48,Vector3(0,2.21,0.61), Color("ff72aa")).rotation.x = PI/2
 
 static func repaint(parent: Node3D, color: Color) -> void:
 	var paint: StandardMaterial3D = parent.get_node("Coachwork").get_meta("paint")

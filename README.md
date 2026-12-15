@@ -2,13 +2,13 @@
 
 **Coffee. Chaos. Questionable shortcuts.**
 
-Redmond Runaround is an original, cartoon 3D open-town driving game built with **Godot 4.8** for **macOS Apple Silicon**. Explore Redmond, Overlake and the outer districts on foot or behind the wheel, meet 19 neighbors as Colin, complete seven missions, drive six different vehicles, and collect coffee cups and raccoon cards.
+Redmond Runaround is an original, cartoon 3D open-town driving game built with **Godot 4.8** for **macOS Apple Silicon**. Explore Redmond, Overlake and the outer districts on foot or behind the wheel, meet 19 neighbors as Colin, complete ten missions, drive six different vehicles, and collect coffee cups and raccoon cards.
 
 This is an early playable vertical slice, not a recreation of any existing game's map or assets.
 
 ![Colin outside Byte Size Mart in cartoon Redmond](docs/gameplay.png)
 
-The **0.7.0** source build includes a 42-entry pocket guide, animated civic mishaps, pets and wildlife, and a rideable elevated train. Look for floating name tags to find the main cast among 454 walkers, joggers, shopping groups and fans. Screenshots here show the source build.
+The **0.8.1** source build includes the three-part episode **The Department of Going Up**, a 42-entry pocket guide, animated civic mishaps, pets and wildlife, and a rideable elevated train. Look for floating name tags to find the main cast among 454 walkers, joggers, shopping groups and fans. Screenshots here show the source build.
 
 ## Play
 
@@ -107,6 +107,15 @@ Talk to **Eirini**, **Omotola** or **Zeke** for the first three independent erra
 | --- | --- | --- |
 | ![Hansel launches the Department of Going Up](docs/episode-opening.png) | ![Chau's viewfinder framing a falling rider and sign](docs/episode-photo.png) | ![Running Zeke's three-channel studio mixer](docs/episode-mix.png) |
 
+Follow the [double chevrons](docs/episode-marker.png) to a photo spot. Watch for the teal reticle, then press **E**, **Space**, **A** or click to [take a photo](docs/episode-print.png). Look for the same department seal on [Marigold's envelope](docs/episode-envelope.png) and the [purple courier van](docs/episode-courier.png). In the studio, press **1**, **2**, **3** or click the highlighted channel. The raised fader and moving meter identify the speaker.
+
+<details>
+<summary>After the hearing (spoilers)</summary>
+
+[Check the fee notice](docs/episode-aftermath.png) · [Read the mart bulletin](docs/episode-board.png) · [Meet the new director](docs/episode-director.png)
+
+</details>
+
 ![Driving the school bus on Theo's route](docs/route.png)
 
 [See Hansel's lunar billboard](docs/moon.png)
@@ -187,7 +196,10 @@ godot --path . --script res://tests/capture_game.gd -- --train --shot=train
 godot --path . --script res://tests/capture_game.gd -- --tour
 godot --path . --script res://tests/capture_game.gd -- --animals
 godot --path . --script res://tests/capture_intro.gd -- --sheet
+godot --path . --fixed-fps 60 --script res://tests/capture_episode.gd -- --mode=print --still
 ```
+
+The episode capture writes `build/episode-<mode>.png` with `--still`. Modes: `opening`, `long-line`, `marker`, `photo`, `toast`, `print`, `miss`, `envelope`, `courier`, `mix`, `mix-andrew`, `mix-john`, `aftermath`, `demo`, `board` and `director`.
 
 To render the opening without the skip button, use the source project and FFmpeg:
 

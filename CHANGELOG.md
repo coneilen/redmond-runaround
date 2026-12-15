@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — Episode art and interface
+
+- Added a department seal, framed fee notice, community bulletin board, executive raccoon outfit, sealed envelope and a distinctive 404 roof sign for the Shredder Express.
+- Gave episode waypoints grounded rings and animated chevrons. Updated the scene banner, speaker badge and skip controls.
+- Added a live framing reticle and clean instant prints to Chau's camera. Kept Colin and the beacons out of the viewfinder.
+- Rebuilt Zeke's desk with three color-coded channel strips, cue-driven meters, fader positions and an on-air light.
+
 ## 0.8.0 — The Department of Going Up
 
 - Added the first three-job, branching sitcom episode, **The Department of Going Up**, starting with **Chau** at Caffeine Cascade and weaving **Colin**, **Hansel** and **Andrew** together with **Chaitanya**, **David**, **Lin**, **Theo**, **Zeke** and **John**.

@@ -7,6 +7,10 @@ signal finished
 signal aborted
 
 const CHANNELS := ["HANSEL", "ANDREW", "JOHN"]
+const Art := preload("res://scripts/episode_art.gd")
+const CAPS := [Art.GOLD, Art.TEAL, Color("ff94a0")]
+var _tally: Panel
+var _meters: Array[Control] = []
 var active := false
 var game: Node
 var cues: Array = []
@@ -72,94 +76,82 @@ func _build_overlay() -> void:
 	overlay.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := Label.new()
-	title.text = "RAINCHECK TV  /  ZEKE'S MIXING DESK"
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", Color("ffda64"))
-	title.add_theme_color_override("font_outline_color", Color("241c36"))
-	title.add_theme_constant_override("outline_size", 7)
-	root.add_child(title)
-	title.position = Vector2(28, 24)
-	counter = Label.new()
-	counter.add_theme_font_size_override("font_size", 17)
-	counter.add_theme_color_override("font_color", Color("fff3d7"))
-	counter.add_theme_color_override("font_outline_color", Color("241c36"))
-	counter.add_theme_constant_override("outline_size", 5)
-	root.add_child(counter)
-	counter.position = Vector2(30, 66)
-	var panel := PanelContainer.new()
-	root.add_child(panel)
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_top = 1.0
-	panel.anchor_bottom = 1.0
-	panel.offset_left = -500
-	panel.offset_right = 500
-	panel.offset_top = -350
-	panel.offset_bottom = -24
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("fff3d7f5")
-	style.set_corner_radius_all(18)
-	style.content_margin_left = 24
-	style.content_margin_right = 24
-	style.content_margin_top = 18
-	style.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", style)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 13)
-	panel.add_child(box)
-	speaker = Label.new()
-	speaker.add_theme_font_size_override("font_size", 22)
-	speaker.add_theme_color_override("font_color", Color("a33650"))
-	box.add_child(speaker)
-	quote = Label.new()
+	var mast := Art.panel(root,Art.style(Art.INK,Art.NIGHT,4,14,5),Control.PRESET_TOP_LEFT,30,25,508,91)
+	var logo := Art.panel(mast,Art.style(Art.GOLD,Art.INK,2,11),Control.PRESET_TOP_LEFT,5,5,237,61)
+	Art.emblem(logo,Vector2(5,4),"broadcast")
+	Art.label(logo,"RAINCHECK TV",21,Art.INK).offset_left = 42
+	Art.label(mast,"ZEKE'S MIXING DESK",19,Art.PAPER).offset_left = 230
+	var air := Art.panel(root,Art.style(Art.BERRY,Art.NIGHT,4,15,4),Control.PRESET_TOP_RIGHT,-213,26,-32,88)
+	_tally = Art.panel(air,Art.style(Art.PAPER,Art.NIGHT,3,16),Control.PRESET_TOP_LEFT,18,17,46,45)
+	Art.label(air,"ON AIR",26,Color.WHITE).offset_left = 41
+	var desk := Art.panel(root,Art.style(Art.INK,Art.NIGHT,5,24,7),Control.PRESET_CENTER_BOTTOM,-528,-332,528,-20)
+	var cue_card := Art.panel(desk,Art.style(Art.PAPER,Art.INK,3,15),Control.PRESET_TOP_WIDE,12,11,-12,89)
+	var mic := Art.panel(cue_card,Art.style(Art.BERRY,Art.INK,3,10),Control.PRESET_TOP_LEFT,12,13,172,65)
+	speaker = Art.label(mic,"",22,Color.WHITE)
+	quote = Art.label(cue_card,"",23,Art.INK,0,false)
+	quote.offset_left = 190
+	quote.offset_right = -142
 	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	quote.custom_minimum_size.y = 74
-	quote.add_theme_font_size_override("font_size", 28)
-	quote.add_theme_color_override("font_color", Color("261f39"))
-	box.add_child(quote)
-	bar = ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = 5.0
-	box.add_child(bar)
+	quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	counter = Art.label(cue_card,"",18,Art.INK)
+	counter.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	counter.offset_left = -136
+	counter.offset_right = -12
+	counter.offset_top = -24
+	counter.offset_bottom = 24
+	bar = Art.meter(desk,Art.TEAL,Control.PRESET_TOP_WIDE,23,94,-23,106)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	box.add_child(row)
+	Art.place(desk,row,Control.PRESET_TOP_WIDE,16,116,-16,236)
+	row.add_theme_constant_override("separation", 10)
 	for i in range(3):
 		var button := Button.new()
-		button.text = "%d  %s" % [i + 1, CHANNELS[i]]
+		button.accessibility_name = "Open %s's microphone (%d)" % [CHANNELS[i], i+1]
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size.y = 58
-		button.add_theme_font_size_override("font_size", 19)
-		button.add_theme_stylebox_override("normal", _style(Color("203d53")))
-		button.add_theme_stylebox_override("hover", _style(Color("32667a")))
-		button.add_theme_stylebox_override("pressed", _style(Color("3a9c86")))
-		button.add_theme_stylebox_override("focus", _style(Color("a33650")))
+		button.add_theme_stylebox_override("hover", Art.style(Color("495e82"),Art.PAPER,3,14))
+		button.add_theme_stylebox_override("pressed", Art.style(Art.BERRY,Art.GOLD,4,14))
+		button.add_theme_stylebox_override("focus", Art.style(Color.TRANSPARENT,Art.PAPER,3,14))
 		button.pressed.connect(choose.bind(i))
 		row.add_child(button)
 		buttons.append(button)
-	status = Label.new()
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status.add_theme_font_size_override("font_size", 17)
-	status.add_theme_color_override("font_color", Color("a33650"))
-	box.add_child(status)
-	var hint := Label.new()
-	hint.text = "Press 1, 2 or 3 — or click a microphone. Esc steps away."
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color("4a4160"))
-	box.add_child(hint)
+		var face := Control.new()
+		_meters.append(face)
+		Art.place(button,face,Control.PRESET_FULL_RECT,0,0,0,0)
+		face.draw.connect(_draw_channel.bind(face,i))
+		var key := Art.panel(button,Art.style(CAPS[i],Art.NIGHT,3,9,2),Control.PRESET_TOP_LEFT,18,19,65,64)
+		Art.label(key,str(i+1),24,Art.NIGHT)
+		var nameplate := Art.label(button,CHANNELS[i],22,Art.PAPER)
+		nameplate.offset_left = 78
+		nameplate.offset_bottom = -39
+		nameplate.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	status = Art.label(desk,"",19,Art.GOLD)
+	status.offset_top = 238
+	status.offset_bottom = -38
+	var hint := Art.label(desk,"1 / 2 / 3  or  click a channel     •     Gamepad X: open highlighted mic     •     Esc / B: step away",15,Art.PAPER,0,false)
+	hint.offset_top = 264
+	hint.offset_bottom = -5
 	overlay.hide()
 
-func _style(color: Color) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(12)
-	style.content_margin_left = 10
-	style.content_margin_right = 10
-	style.content_margin_top = 9
-	style.content_margin_bottom = 9
-	return style
+func _draw_channel(face: Control, channel: int) -> void:
+	var live: bool = active and index < cues.size() and cues[index].channel == channel
+	var x := face.size.x - 52
+	var h := 34.0 if live else 84.0
+	face.draw_rect(Rect2(x-5,15,10,90),Art.NIGHT)
+	for tick in range(9):
+		var length := 14 if tick%2==0 else 9
+		face.draw_rect(Rect2(x+25,19+tick*10,length,2),Art.PAPER)
+	face.draw_rect(Rect2(x-23,h-13,46,28),Art.NIGHT)
+	face.draw_rect(Rect2(x-20,h-10,40,20),CAPS[channel] if live else Art.PAPER)
+	face.draw_rect(Rect2(x-20,h-2,40,4),Art.NIGHT)
+	# Stylized VU response follows the cue clock, not the system microphone.
+	var level := 0
+	if live:
+		level = clampi(roundi(11+3*sin(cue_time*18)+2*cos(cue_time*31)),4,16)
+	var step := (x-61)/16
+	face.draw_rect(Rect2(19,76,step*16+6,26),Art.NIGHT)
+	for segment in range(16):
+		var tint := Art.TEAL if segment<10 else Art.GOLD if segment<14 else Art.CORAL
+		face.draw_rect(Rect2(24+segment*step,81,step-3,16),tint if segment<level else Art.SLATE)
 
 func _show_cue() -> void:
 	if index >= cues.size():
@@ -167,14 +159,16 @@ func _show_cue() -> void:
 		return
 	cue_time = 0.0
 	var cue: Dictionary = cues[index]
-	speaker.text = "ON AIR: " + CHANNELS[cue.channel]
+	speaker.text = CHANNELS[cue.channel]
 	quote.text = "“" + cue.text + "”"
 	bar.max_value = cue.length
 	bar.value = 0
 	counter.text = "CUE %d / %d" % [index + 1, cues.size()]
 	status.text = "Open %s's microphone!" % CHANNELS[cue.channel]
 	for i in range(buttons.size()):
-		buttons[i].modulate = Color.WHITE if i == cue.channel else Color(0.8, 0.85, 0.9)
+		var live := i == int(cue.channel)
+		buttons[i].add_theme_stylebox_override("normal", Art.style(Color("365578") if live else Color("303452"),CAPS[i] if live else Art.NIGHT,4,14))
+		_meters[i].queue_redraw()
 	for name in actors:
 		actors[name].speech_time = 0.0
 
@@ -184,6 +178,8 @@ func _process(delta: float) -> void:
 	cue_time += delta
 	bar.value = cue_time
 	var cue: Dictionary = cues[index]
+	_tally.modulate.a = .86+.14*cos(cue_time*6)
+	_meters[cue.channel].queue_redraw()
 	var speaker_actor: CartoonCharacter = actors.get(CHANNELS[cue.channel].capitalize())
 	if speaker_actor:
 		speaker_actor.speech_time = 0.4

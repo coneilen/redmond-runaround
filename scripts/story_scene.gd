@@ -5,6 +5,8 @@ extends Node3D
 
 signal finished
 
+const Art := preload("res://scripts/episode_art.gd")
+
 var active := true
 var game: Node
 var shots: Array = []
@@ -82,79 +84,37 @@ func _build_overlay() -> void:
 	overlay.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for top in [true, false]:
-		var bar := ColorRect.new()
-		bar.color = Color("161126")
-		root.add_child(bar)
-		bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
-		if top:
-			bar.offset_bottom = 54
-		else:
-			bar.offset_top = -54
-	var title := Label.new()
-	title.text = "THE DEPARTMENT OF GOING UP"
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", Color("ffda64"))
-	root.add_child(title)
-	title.position = Vector2(26, 17)
-	var panel := PanelContainer.new()
-	root.add_child(panel)
-	panel.anchor_left = 0.5
-	panel.anchor_right = 0.5
-	panel.anchor_top = 1.0
-	panel.anchor_bottom = 1.0
-	panel.offset_left = -480
-	panel.offset_right = 480
-	panel.offset_top = -184
-	panel.offset_bottom = -66
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("fff3d7f2")
-	style.set_corner_radius_all(16)
-	style.content_margin_left = 22
-	style.content_margin_right = 22
-	style.content_margin_top = 13
-	style.content_margin_bottom = 13
-	panel.add_theme_stylebox_override("panel", style)
-	var box := VBoxContainer.new()
-	panel.add_child(box)
-	speaker_label = Label.new()
-	speaker_label.add_theme_font_size_override("font_size", 21)
-	speaker_label.add_theme_color_override("font_color", Color("a33650"))
-	box.add_child(speaker_label)
-	line_label = Label.new()
+	var edge := Art.style(Art.NIGHT,Art.INK,0,0)
+	var top := Art.panel(root,edge,Control.PRESET_TOP_WIDE,0,0,0,62)
+	Art.panel(root,edge,Control.PRESET_BOTTOM_WIDE,0,-57,0,0)
+	var banner := Art.panel(top,Art.style(Art.GOLD,Art.INK,4,13,4),Control.PRESET_TOP_LEFT,27,10,479,77)
+	banner.rotation = -.018
+	Art.emblem(banner,Vector2(9,9),"up")
+	var title := Art.label(banner,"THE DEPARTMENT OF GOING UP",22,Art.INK)
+	title.offset_left = 53
+	var panel := Art.panel(root,Art.style(Art.PAPER,Art.INK,5,23,6),Control.PRESET_CENTER_BOTTOM,-534,-164,534,-30)
+	var badge := Art.panel(panel,Art.style(Art.BERRY,Art.INK,4,13,2),Control.PRESET_TOP_LEFT,21,-24,220,24)
+	badge.rotation = -.035
+	speaker_label = Art.label(badge,"",21,Art.PAPER,14)
+	line_label = Art.label(panel,"",24,Art.INK,30,false)
+	line_label.offset_top = 20
+	line_label.offset_bottom = -6
+	line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line_label.add_theme_font_size_override("font_size", 23)
-	line_label.add_theme_color_override("font_color", Color("261f39"))
-	box.add_child(line_label)
 	var skip := Button.new()
 	skip.text = "SKIP SCENE  »"
-	skip.flat = true
-	skip.add_theme_font_size_override("font_size", 16)
-	skip.add_theme_color_override("font_color", Color.WHITE)
+	skip.add_theme_font_size_override("font_size",17)
+	skip.add_theme_color_override("font_color",Art.PAPER)
+	skip.add_theme_stylebox_override("normal", Art.style(Art.SLATE,Art.PAPER,2,12))
+	skip.add_theme_stylebox_override("hover", Art.style(Art.BERRY,Art.GOLD,2,12))
+	skip.add_theme_stylebox_override("pressed", Art.style(Art.INK,Art.TEAL,2,12))
 	skip.pressed.connect(finish_scene)
-	root.add_child(skip)
-	skip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	skip.offset_left = -190
-	skip.offset_right = -20
-	skip.offset_top = 6
-	skip.offset_bottom = 46
-	var hint := Label.new()
-	hint.text = "Enter / Space / E / Esc to skip"
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color("c4b9d8"))
-	root.add_child(hint)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint.offset_left = -260
-	hint.offset_right = -20
-	hint.offset_top = -42
-	hint.offset_bottom = -12
-	progress = ProgressBar.new()
-	progress.show_percentage = false
+	Art.place(top,skip,Control.PRESET_TOP_RIGHT,-191,10,-24,52)
+	var hint := Art.label(top,"Enter  /  Space  /  E  /  Esc     •     A  /  Start",15,Art.PAPER,0,false)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.offset_right = -211
+	progress = Art.meter(root,Art.GOLD,Control.PRESET_BOTTOM_WIDE,0,-6,0,0)
 	progress.max_value = _duration
-	root.add_child(progress)
-	progress.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	progress.offset_top = -4
-	progress.offset_bottom = 0
 
 func _process(delta: float) -> void:
 	if not active:
@@ -179,6 +139,8 @@ func _apply_shot(index: int) -> void:
 	_shot_index = index
 	var shot: Dictionary = shots[index]
 	speaker_label.text = shot.get("speaker", "")
+	var badge := speaker_label.get_parent() as Panel
+	badge.size.x = maxf(148, speaker_label.get_minimum_size().x+46)
 	line_label.text = shot.get("line", "")
 	var eye: Vector3 = shot.get("eye", Vector3.ZERO)
 	var aim: Vector3 = shot.get("aim", Vector3.UP)
